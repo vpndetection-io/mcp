@@ -24,13 +24,13 @@ const NOTE_PARTIAL = 'The fields in not_included were not returned, because this
     + 'a CDN or a proxy on the basis of a field missing from this result.';
 
 const NOTE_DAY_SPENT = 'This key is on the free plan, and its organization\'s answers with every '
-    + 'field are spent for today, so this answer has the core fields and the fields in not_included '
-    + 'were not returned. A new UTC day brings them back. Their absence is not a negative result: the '
-    + 'address was never checked against those datasets. Do not state or imply that the address is '
-    + 'not hosting, a CDN or a proxy on the basis of a field missing from this result.';
+    + 'field are spent for today, so this answer has the basics and the fields in not_included, is_vpn '
+    + 'among them, were not returned. A new UTC day brings them back. Their absence is not a negative '
+    + 'result: the address was never checked against those datasets. Do not state or imply that the '
+    + 'address is not a VPN, hosting, a CDN or a proxy on the basis of a field missing from this result.';
 
 const NOTE_CAP_REACHED = 'This key\'s organization has reached the overage cap it set on its paid plan, so '
-    + 'this answer has the core fields, unbilled, and the fields in not_included were not returned. '
+    + 'this answer has the basics and is_vpn, unbilled, and the fields in not_included were not returned. '
     + 'Raising or removing the cap in Billing brings them back. Their absence is not a negative result: '
     + 'the address was never checked against those datasets. Do not state or imply that the address is '
     + 'not hosting, a CDN or a proxy on the basis of a field missing from this result.';
@@ -94,7 +94,7 @@ export function coverageOf(body: Record<string, unknown>): Coverage {
  * which is what `NOTE_UNKNOWN` says. Served answers can differ: a free-plan key's
  * full answers for the day can run out between its single lookups, and a paid key's
  * overage cap can be reached part way through a batch, either of which answers the
- * rest with the core fields. Reading the widest one would call every field checked, so the
+ * rest with the basics. Reading the widest one would call every field checked, so the
  * narrowest one speaks for the batch and `NOTE_MIXED` says the answers differ.
  */
 export function batchCoverage(bodies: Record<string, unknown>[]): Coverage {

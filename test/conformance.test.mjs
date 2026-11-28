@@ -171,7 +171,7 @@ test("a paid key past its overage cap says the cap left the fields out, not the 
     assert.ok(!coverage.not_included.includes('cap_reached'));
     assert.ok(coverage.not_included.includes('is_hosting'));
     assert.match(coverage.note, /overage cap/);
-    assert.match(coverage.note, /core fields/);
+    assert.match(coverage.note, /the basics/);
     assert.doesNotMatch(coverage.note, /plan does not include|Unlimited/);
     assert.match(coverage.note, /not a negative result/);
 });
