@@ -120,7 +120,7 @@ Each lookup comes back with a `coverage` block beside it:
 
 This matters more here than in a normal client library. A field missing from a result means your plan doesn't include it, never "we checked and found nothing" - and a model reading the result on its own will otherwise treat the absence as a negative answer. `coverage` states the difference explicitly so it can't.
 
-An answer to a key on the free plan also carries `trial_expired`: false while its organization's lookups of the UTC day answer every field, and true once those are used up and the answer has the core fields, which `coverage.note` then says. A new UTC day brings every field back.
+An answer to a key on the free plan also carries `trial_expired`: false while its organization's lookups of the UTC day answer every field, and true once those are used up and the answer has the basics, without `is_vpn`, which `coverage.note` then says. A new UTC day brings every field back.
 
 An answer to a key on a paid plan carries `cap_reached` the same way: false while the answer has every field, and true once its organization's overage cap is reached. Past the cap a lookup is answered with the basics and `is_vpn` and not billed, and `coverage.note` says the cap left the other fields out, not the plan. Raising or removing the cap in Billing brings them back.
 
