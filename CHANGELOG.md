@@ -2,6 +2,14 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.3.4 are described by their release commits.
 
+## 6.9.4 - 2026-11-29
+
+### Fixes
+
+- Re-pin the spec to 2026.11.28's last build: an answer can lack is_vpn ([`3343916`](https://github.com/vpndetection-io/mcp/commit/3343916b637ba96c9802be7be338b225813a7fd4))
+- A day-spent answer's note names the basics and warns that a missing is_vpn is no negative result ([`0481e0d`](https://github.com/vpndetection-io/mcp/commit/0481e0d8a129264f70bc75efdc7ca72c6ef2b370))
+- my_entitlement: the free plan's usage is the UTC day's lookups answered with every field ([`aea3fa7`](https://github.com/vpndetection-io/mcp/commit/aea3fa723aff66c67aa10b9fbfd0a207e0835a1c))
+
 ## 6.9.3 - 2026-11-28
 
 ### Fixes
