@@ -88,7 +88,7 @@ const LOOKUP_BATCH_INPUT = z.strictObject({
 // instead, which a free-plan key may do; past it every address keeps the refusal,
 // since a caller with that long a list wants a paid plan rather than as many
 // single lookups.
-const TRIAL_SINGLE_LOOKUPS = 10;
+const FREE_SINGLE_LOOKUPS = 10;
 
 const METADATA_INPUT = z.strictObject({
     dataset_id: z.string().describe(VERSIONED_ID),
@@ -195,7 +195,7 @@ export function createTools(ctx: ToolContext): ToolDef[] {
                     + 'claims, pass `user_agents`, one `User-Agent` per address, and each answer says '
                     + 'whether its address bears its agent out. A batch needs a key on a '
                     + 'paid plan: with a key on the free plan, a list of up to '
-                    + `${TRIAL_SINGLE_LOOKUPS} addresses is looked up one address at a time instead, `
+                    + `${FREE_SINGLE_LOOKUPS} addresses is looked up one address at a time instead, `
                     + 'and a longer one comes back refused. An address that fails carries its error '
                     + 'in place of a result rather than failing the batch. '
                     + 'Always read `coverage.note` before concluding anything from a field that is '
@@ -284,7 +284,7 @@ async function lookupIps(ctx: ToolContext, args: Record<string, unknown>): Promi
 
     const answers: Map<string, unknown> = await ctx.client.lookupBatch(ips, { userAgents: agents });
     const refused = [...answers.keys()].filter((addr) => asClientError(answers.get(addr))?.status === 402);
-    const single = refused.length <= TRIAL_SINGLE_LOOKUPS;
+    const single = refused.length <= FREE_SINGLE_LOOKUPS;
     if (single) {
         for (const addr of refused) {
             answers.set(addr, await lookupOne(ctx, addr, agents.get(addr)));
@@ -300,7 +300,7 @@ async function lookupIps(ctx: ToolContext, args: Record<string, unknown>): Promi
         if (failed !== undefined) {
             let message = failed.message;
             if (!single && failed.status === 402) {
-                message += `. With this key, pass at most ${TRIAL_SINGLE_LOOKUPS} addresses at a time, `
+                message += `. With this key, pass at most ${FREE_SINGLE_LOOKUPS} addresses at a time, `
                     + 'which are looked up one at a time.';
             }
             results.push([addr, { error: { kind: failed.kind, message: message } }]);
@@ -345,8 +345,8 @@ function accountTool(ctx: ToolContext): ToolDef {
                 + 'requests counted so far, the allowance, and when it resets. Use it to explain '
                 + 'why a field is missing from a lookup, or before a large batch. A paid plan\'s '
                 + 'usage counts against the anniversary of the subscription rather than the '
-                + 'calendar month; the free plan\'s counts the lookups its trial answered with '
-                + 'every field, over the window the answer gives. Either can lag a few seconds behind. '
+                + 'calendar month; the free plan\'s counts the UTC day\'s lookups answered '
+                + 'with every field. Either can lag a few seconds behind. '
                 + '`hard_limit` is where full answers stop, and a null one means they never do - it is '
                 + 'NOT a limit of zero.',
             inputSchema: jsonSchema(NO_INPUT),
