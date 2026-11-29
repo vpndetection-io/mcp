@@ -105,6 +105,11 @@ const DOWNLOADS_INPUT = z.strictObject({
         + `the API defaults to ${DOWNLOADS_LIMIT_DEFAULT}.`),
 });
 
+// A capped address in `lookup_ips`, said in place of the SDK's message, which tells of basics the entry
+// leaves out: they would repeat the result schema in this tool's output schema for one error.
+const CAPPED_ENTRY = 'the organization\'s lookups with every field are used, so this address was not '
+    + 'answered in full';
+
 // What `lookup_ips` answers in place of a result for an address that failed. It
 // is this package's own shape - the client SDK's classification of the failure,
 // not the wire's `{status, error}` - so it is declared here in full rather than
@@ -298,12 +303,7 @@ async function lookupIps(ctx: ToolContext, args: Record<string, unknown>): Promi
     for (const [addr, answer] of answers) {
         const failed = asClientError(answer);
         if (failed !== undefined) {
-            let message = failed.message;
-            if (!single && failed.status === 402) {
-                message += `. With this key, pass at most ${FREE_SINGLE_LOOKUPS} addresses at a time, `
-                    + 'which are looked up one at a time.';
-            }
-            results.push([addr, { error: { kind: failed.kind, message: message } }]);
+            results.push([addr, { error: { kind: failed.kind, message: entryMessage(failed, single) } }]);
             continue;
         }
         const body = wireBody(answer as Result);
@@ -311,6 +311,18 @@ async function lookupIps(ctx: ToolContext, args: Record<string, unknown>): Promi
         served.push(body);
     }
     return ok({ results: Object.fromEntries(results), coverage: batchCoverage(served) });
+}
+
+/** What an address's error says: a capped one says why it was not answered in full. */
+function entryMessage(failed: ClientError, single: boolean): string {
+    if (failed.result !== undefined) {
+        return CAPPED_ENTRY;
+    }
+    if (!single && failed.status === 402) {
+        return `${failed.message}. With this key, pass at most ${FREE_SINGLE_LOOKUPS} addresses at a time, `
+            + 'which are looked up one at a time.';
+    }
+    return failed.message;
 }
 
 /** One address looked up on its own, its failure kept as that address's answer. */
@@ -502,9 +514,21 @@ function ok(structured: Record<string, unknown>): CallToolResult {
  */
 function toolError(err: unknown): CallToolResult {
     return {
-        content: [{ type: 'text', text: JSON.stringify({ error: errorDetail(err) }, null, 2) }],
+        content: [{ type: 'text', text: JSON.stringify(errorBody(err), null, 2) }],
         isError: true,
     };
+}
+
+// A capped lookup's error carries the basics the API answered, and what they leave out, so an assistant
+// tells its user the organization's lookups with every field are used rather than reading the basics as
+// the whole answer.
+function errorBody(err: unknown): Record<string, unknown> {
+    const answer = asClientError(err)?.result;
+    if (answer === undefined) {
+        return { error: errorDetail(err) };
+    }
+    const body = wireBody(answer);
+    return { error: errorDetail(err), result: body, coverage: coverageOf(body) };
 }
 
 function errorDetail(err: unknown): Record<string, unknown> {
@@ -542,7 +566,8 @@ function rejectionMessage(rejected: z.ZodError): string {
 }
 
 /**
- * Recognizes a `VPNDetectionError` by SHAPE, not by `instanceof`.
+ * Recognizes a `VPNDetectionError` by SHAPE, not by `instanceof`, its `CappedAnswerError`
+ * subclass included, which names itself.
  *
  * This package and whatever mounts it can each end up with their own copy of the
  * `vpndetection` module - the hosted service depends on both - and two copies of
@@ -556,17 +581,21 @@ function asClientError(err: unknown): ClientError | undefined {
         return undefined;
     }
     const e = err as Partial<ClientError> & { name?: unknown };
-    if (e.name !== 'VPNDetectionError' || typeof e.kind !== 'string') {
+    if (typeof e.name !== 'string' || !CLIENT_ERROR_NAMES.has(e.name) || typeof e.kind !== 'string') {
         return undefined;
     }
     return e as ClientError;
 }
+
+const CLIENT_ERROR_NAMES = new Set(['VPNDetectionError', 'CappedAnswerError']);
 
 interface ClientError {
     kind: string;
     message: string;
     status?: number;
     retryable?: boolean;
+    /** The answer a capped lookup carries: `quota_exceeded`, the basics, `cap_reached` true. */
+    result?: Result;
 }
 
 /**

@@ -23,17 +23,12 @@ const NOTE_PARTIAL = 'The fields in not_included were not returned, because this
     + 'against those datasets. Do not state or imply that the address is not hosting, a relay, Tor, '
     + 'a CDN or a proxy on the basis of a field missing from this result.';
 
-const NOTE_DAY_SPENT = 'This key is on the free plan, and its organization\'s answers with every '
-    + 'field are spent for today, so this answer has the basics and the fields in not_included were '
-    + 'not returned. A new UTC day brings them back. Their absence is not a negative '
-    + 'result: the address was never checked against those datasets. Do not state or imply that the '
-    + 'address is not a VPN, hosting, a CDN or a proxy on the basis of a field missing from this result.';
-
-const NOTE_CAP_REACHED = 'This key\'s organization has reached the overage cap it set on its paid plan, so '
-    + 'this answer has the basics and is_vpn, unbilled, and the fields in not_included were not returned. '
-    + 'Raising or removing the cap in Billing brings them back. Their absence is not a negative result: '
-    + 'the address was never checked against those datasets. Do not state or imply that the address is '
-    + 'not hosting, a CDN or a proxy on the basis of a field missing from this result.';
+// The basics a capped lookup's error carries: the tool answers it as an error, never as a result, and this
+// says why the fields are missing without naming a figure or a plan.
+const NOTE_CAPPED = 'This organization\'s lookups with every field are used, so this answer has the basics '
+    + 'and the fields in not_included were not returned. Their absence is not a negative result: the '
+    + 'address was never checked against those datasets. Do not state or imply that the address is not '
+    + 'a VPN, hosting, a CDN or a proxy on the basis of a field missing from this answer.';
 
 const NOTE_FULL = 'This plan covers every dataset the API serves, so every field was checked. A '
     + 'false flag here is a real negative result.';
@@ -46,8 +41,7 @@ const NOTE_UNKNOWN = 'No served answer was available to derive coverage from, so
     + 'nothing about which datasets the plan covers.';
 
 const NOTE_MIXED = 'The answers in this batch do not all carry the same fields, and these lists are the '
-    + 'narrowest answer\'s: one marked `cap_reached: true` or `trial_expired: true` has only the basics, '
-    + 'while the others have every field.';
+    + 'narrowest answer\'s.';
 
 /**
  * The answer in the names the API publishes, which is what a model has read the
@@ -74,10 +68,8 @@ export function coverageOf(body: Record<string, unknown>): Coverage {
     const included = LOOKUP_MEMBERS.filter((m) => m in body);
     const notIncluded = LOOKUP_GATED_MEMBERS.filter((m) => !(m in body));
     let note = notIncluded.length === 0 ? NOTE_FULL : NOTE_PARTIAL;
-    if (notIncluded.length > 0 && body['trial_expired'] === true) {
-        note = NOTE_DAY_SPENT;
-    } else if (notIncluded.length > 0 && body['cap_reached'] === true) {
-        note = NOTE_CAP_REACHED;
+    if (notIncluded.length > 0 && body['cap_reached'] === true) {
+        note = NOTE_CAPPED;
     }
     if (body['is_bogon'] === true) {
         note = NOTE_BOGON;
@@ -91,11 +83,10 @@ export function coverageOf(body: Record<string, unknown>): Coverage {
  * A bogon is answered locally in the full shape, so reading coverage off one
  * would report every dataset as covered whatever the plan actually buys. Errors
  * carry no shape at all. With neither available there is nothing honest to say,
- * which is what `NOTE_UNKNOWN` says. Served answers can differ: a free-plan key's
- * full answers for the day can run out between its single lookups, and a paid key's
- * overage cap can be reached part way through a batch, either of which answers the
- * rest with the basics. Reading the widest one would call every field checked, so the
- * narrowest one speaks for the batch and `NOTE_MIXED` says the answers differ.
+ * which is what `NOTE_UNKNOWN` says. A capped answer is its address's error, never
+ * one of these. Should served answers still differ, reading the widest one would call
+ * every field checked, so the narrowest one speaks for the batch and `NOTE_MIXED` says
+ * the answers differ.
  */
 export function batchCoverage(bodies: Record<string, unknown>[]): Coverage {
     const answered = bodies.filter((b) => b['is_bogon'] !== true).map((b) => coverageOf(b));

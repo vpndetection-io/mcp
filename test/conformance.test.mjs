@@ -13,7 +13,7 @@ import Ajv from 'ajv';
 import addFormats from 'ajv-formats';
 import { VPNDetection } from 'vpndetection';
 
-import { createTools, LOOKUP_GATED_MEMBERS } from '../dist/index.js';
+import { batchCoverage, createTools, LOOKUP_GATED_MEMBERS } from '../dist/index.js';
 
 const data = JSON.parse(readFileSync(new URL('../testdata/testdata.json', import.meta.url), 'utf8'));
 
@@ -50,7 +50,8 @@ test('every lookup fixture reports exactly the members it did not cover', async 
     for (const c of data.lookup) {
         const stub = serving(c.body, c.status);
         const out = await toolsFor(stub.fetch).get('lookup_ip').handler({ ip: c.body.ip });
-        const got = out.structuredContent;
+        // A capped answer is a tool error carrying the same result and coverage in its text.
+        const got = c.expect?.raises === undefined ? out.structuredContent : JSON.parse(out.content[0].text);
 
         const expected = LOOKUP_GATED_MEMBERS.filter((m) => !(m in c.body));
         assert.deepEqual(got.coverage.not_included, expected, `${c.name}: not_included`);
@@ -136,102 +137,113 @@ test("a free plan's answer names the flags a paid plan adds as not covered", asy
     assert.ok(cov.not_included.includes('vpn'));
 });
 
-// trial_expired says which answer a free-plan key got, so it is neither a dataset
+// cap_reached says whether an answer to a key has every field, so it is neither a dataset
 // covered nor one left out, and the result carries it verbatim.
-test("a free-plan key's full answer reports full coverage and keeps trial_expired", async () => {
-    const full = data.lookup.find((c) => c.name === 'free-key-full-answer');
-    const body = { ...full.body, ...NEWER_PAID_MEMBERS, is_bogon: SERVED_IS_BOGON };
-    const stub = serving(body);
-    const out = await toolsFor(stub.fetch).get('lookup_ip').handler({ ip: body.ip });
-    const { result, coverage } = out.structuredContent;
+test("a key's full answer reports full coverage and keeps cap_reached", async () => {
+    const free = data.lookup.find((c) => c.name === 'free-key-full-answer').body;
+    const max = data.lookup.find((c) => c.name === 'max-full-shape').body;
+    const { location, asn } = free;
+    for (const body of [
+        { ...free, ...NEWER_PAID_MEMBERS, is_bogon: SERVED_IS_BOGON },
+        { ...max, ...NEWER_PAID_MEMBERS, location: location, asn: asn, cap_reached: false },
+    ]) {
+        const out = await toolsFor(serving(body).fetch).get('lookup_ip').handler({ ip: body.ip });
+        const { result, coverage } = out.structuredContent;
 
-    assert.equal(result.trial_expired, false);
-    assert.ok(!coverage.included.includes('trial_expired'));
-    assert.deepEqual(coverage.not_included, []);
-    assert.match(coverage.note, /real negative result/);
+        assert.equal(result.cap_reached, false);
+        assert.ok(!coverage.included.includes('cap_reached'));
+        assert.deepEqual(coverage.not_included, []);
+        assert.match(coverage.note, /real negative result/);
+    }
 });
 
-test("a free-plan key's spent day says so beside what was not covered", async () => {
-    const spent = data.lookup.find((c) => c.name === 'free-key-basics');
-    const stub = serving(spent.body);
-    const out = await toolsFor(stub.fetch).get('lookup_ip').handler({ ip: spent.body.ip });
-    const { result, coverage } = out.structuredContent;
+// The corpus's capped answers: the basics and cap_reached true, which a key past its
+// organization's lookups with every field gets, a free key's day or a paid key's quota or cap.
+const CAPPED = data.lookup.filter((c) => c.expect?.raises !== undefined);
 
-    assert.equal(result.trial_expired, true);
-    assert.ok(!coverage.included.includes('trial_expired'));
-    assert.ok(!coverage.not_included.includes('trial_expired'));
-    assert.ok(coverage.not_included.includes('is_hosting'));
-    assert.ok(coverage.not_included.includes('is_vpn'), 'the basics carry no is_vpn');
-    assert.match(coverage.note, /not a VPN/);
-    assert.match(coverage.note, /spent for today/);
-    assert.match(coverage.note, /new UTC day/);
-    assert.doesNotMatch(coverage.note, /Unlimited|trial/);
-    assert.match(coverage.note, /not a negative result/);
+// What a capped answer may never name: a figure, or the plan behind it.
+const PLAN_OR_FIGURE = /\d|plan|Unlimited|trial|overage|free|paid|quota/i;
+
+// A capped answer is a tool error, never a result: an assistant tells its user the
+// organization's lookups with every field are used rather than reading the basics as
+// the whole answer. It still carries those basics, and what they leave out.
+test('a capped lookup is a tool error carrying the basics and what they leave out', async () => {
+    assert.ok(CAPPED.length >= 2, 'the corpus names its capped answers');
+    for (const c of CAPPED) {
+        const out = await toolsFor(serving(c.body).fetch).get('lookup_ip').handler({ ip: c.body.ip });
+
+        assert.equal(out.isError, true, `${c.name}: a capped answer is an error`);
+        assert.equal(out.structuredContent, undefined, `${c.name}: an error carries no structuredContent`);
+        const { error, result, coverage } = JSON.parse(out.content[0].text);
+        assert.equal(error.kind, c.expect.raises.kind, c.name);
+        assert.equal(error.retryable, c.expect.raises.retryable, c.name);
+        assert.match(error.message, /lookups with every field are used/, c.name);
+        assert.deepEqual(result, c.body, `${c.name}: the basics are the served body, verbatim`);
+        for (const held of c.expect.heldAbsent.filter((m) => !m.includes('.'))) {
+            assert.ok(coverage.not_included.includes(held), `${c.name}: ${held} is named as not included`);
+        }
+        assert.ok(coverage.not_included.includes('is_hosting'), c.name);
+        assert.ok(!coverage.included.includes('cap_reached') && !coverage.not_included.includes('cap_reached'));
+        assert.match(coverage.note, /lookups with every field are used/, c.name);
+        assert.match(coverage.note, /not a negative result/, c.name);
+        assert.doesNotMatch(`${error.message} ${coverage.note}`, PLAN_OR_FIGURE, c.name);
+    }
 });
 
-// cap_reached says a paid key's organization is past the overage cap it set, so the
-// answer has the basics and is_vpn: the cap left the rest out, never the plan, which has them.
-test("a paid key past its overage cap says the cap left the fields out, not the plan", async () => {
-    const capped = data.lookup.find((c) => c.name === 'cap-reached-answer');
-    const stub = serving(capped.body);
-    const out = await toolsFor(stub.fetch).get('lookup_ip').handler({ ip: capped.body.ip });
-    const { result, coverage } = out.structuredContent;
+// The cache holds a capped answer for a minute and each hit raises again, so each
+// call is a tool error while one request went out.
+test('a capped answer from the cache is a tool error each time', async () => {
+    const c = data.batch.find((x) => x.name === 'a-capped-answer-raises-again-from-cache');
+    const [addr] = c.input;
+    const stub = serving(c.served[addr]);
+    const client = new VPNDetection({ apiKey: 'k', fetch: stub.fetch });
+    const tools = new Map(createTools({ client: client }).map((d) => [d.tool.name, d]));
 
-    assert.equal(result.cap_reached, true);
-    assert.ok(!coverage.included.includes('cap_reached'));
-    assert.ok(!coverage.not_included.includes('cap_reached'));
-    assert.ok(coverage.not_included.includes('is_hosting'));
-    assert.match(coverage.note, /overage cap/);
-    assert.match(coverage.note, /the basics/);
-    assert.doesNotMatch(coverage.note, /plan does not include|Unlimited/);
-    assert.match(coverage.note, /not a negative result/);
+    for (let i = 0; i < c.repeat; i++) {
+        const out = await tools.get('lookup_ip').handler({ ip: addr });
+        assert.equal(out.isError, true, `call ${i + 1}`);
+        assert.equal(JSON.parse(out.content[0].text).error.kind, c.expect.errorKinds[addr]);
+    }
+    const out = await tools.get('lookup_ips').handler({ ips: c.input });
+    assert.equal(out.structuredContent.results[addr].error.kind, c.expect.errorKinds[addr]);
+    assert.equal(stub.state.calls, c.expect.httpRequests);
 });
 
-test("a paid key's full answer reports full coverage and keeps cap_reached", async () => {
-    const max = data.lookup.find((c) => c.name === 'max-full-shape');
-    const { location, asn } = data.lookup.find((c) => c.name === 'cap-reached-answer').body;
-    const body = { ...max.body, ...NEWER_PAID_MEMBERS, location: location, asn: asn };
-    const stub = serving(body);
-    const out = await toolsFor(stub.fetch).get('lookup_ip').handler({ ip: body.ip });
-    const { result, coverage } = out.structuredContent;
-
-    assert.equal(result.cap_reached, false);
-    assert.ok(!coverage.included.includes('cap_reached'));
-    assert.deepEqual(coverage.not_included, []);
-    assert.match(coverage.note, /real negative result/);
-});
-
-// A cap reached part way through a batch answers the rest of it with the core
-// fields, in its results beside the full answers before it.
-test('a batch the overage cap stops part way through reports its narrowest answer', async () => {
-    const full = data.lookup.find((c) => c.name === 'max-full-shape').body;
-    const capped = data.lookup.find((c) => c.name === 'cap-reached-answer').body;
-    const answers = { '1.1.1.1': { ...full, ip: '1.1.1.1' }, '8.8.8.8': { ...capped, ip: '8.8.8.8' } };
-    const fetchImpl = async () => new Response(JSON.stringify({ results: answers, errors: {} }), {
+// A capped entry is that address's error, as a failing address's is, and the batch
+// answers the rest: the full answers speak for its coverage, and the capped one's
+// basics are left out, so nothing in the result reads them as a full answer.
+test("a capped batch entry is that address's error, and the rest are answered", async () => {
+    const c = data.batch.find((x) => x.name === 'a-capped-entry-is-that-entrys-error');
+    const fetchImpl = async () => new Response(JSON.stringify({ results: c.served, errors: {} }), {
         status: 200, headers: { 'content-type': 'application/json' },
     });
-    const out = await toolsFor(fetchImpl).get('lookup_ips').handler({ ips: Object.keys(answers) });
+    const out = await toolsFor(fetchImpl).get('lookup_ips').handler({ ips: c.input });
     const { results, coverage } = out.structuredContent;
 
-    assert.deepEqual(results, answers);
-    assert.deepEqual(coverage.not_included, LOOKUP_GATED_MEMBERS.filter((m) => !(m in capped)));
-    assert.match(coverage.note, /do not all carry the same fields/);
-    assert.match(coverage.note, /cap_reached: true/);
-    assert.match(coverage.note, /overage cap/);
-    assert.doesNotMatch(coverage.note, /real negative result/);
+    assert.equal(out.isError, undefined);
+    assert.deepEqual(Object.keys(results), c.expect.keys);
+    for (const addr of c.expect.keys) {
+        if (!c.expect.errorKeys.includes(addr)) {
+            assert.deepEqual(results[addr], c.served[addr], `${addr} is answered`);
+            continue;
+        }
+        assert.deepEqual(Object.keys(results[addr]), ['error'], `${addr}: the error alone, no basics`);
+        assert.equal(results[addr].error.kind, c.expect.errorKinds[addr]);
+        assert.match(results[addr].error.message, /lookups with every field are used/);
+        assert.doesNotMatch(results[addr].error.message, PLAN_OR_FIGURE);
+    }
+    const answered = c.expect.keys.filter((a) => !c.expect.errorKeys.includes(a)).map((a) => c.served[a]);
+    assert.deepEqual(coverage, batchCoverage(answered), 'the answered entries alone speak for the batch');
 });
 
 // A free-plan key's batch is refused with a 402 and its addresses looked up one at
-// a time, so its full answers for the day can run out between them: the first
-// answer then has every field and the next only the basics.
-test('a batch the day runs out part way through reports its narrowest answer', async () => {
+// a time, so its full answers for the day can run out between them: the first is
+// answered and the next is its address's error.
+test('a free-plan batch whose day runs out part way makes the rest errors', async () => {
     const answers = {
         '1.1.1.1': { ...data.lookup.find((c) => c.name === 'free-key-full-answer').body, ip: '1.1.1.1' },
         '8.8.8.8': { ...data.lookup.find((c) => c.name === 'free-key-basics').body, ip: '8.8.8.8' },
     };
-    for (const body of Object.values(answers)) {
-        body.is_bogon = SERVED_IS_BOGON;
-    }
     const fetchImpl = async (input) => {
         const path = new URL(input.url).pathname;
         if (path === '/batch') {
@@ -246,13 +258,10 @@ test('a batch the day runs out part way through reports its narrowest answer', a
     const out = await toolsFor(fetchImpl).get('lookup_ips').handler({ ips: Object.keys(answers) });
     const { results, coverage } = out.structuredContent;
 
-    assert.deepEqual(results, answers);
-    const spent = answers['8.8.8.8'];
-    assert.deepEqual(coverage.not_included, LOOKUP_GATED_MEMBERS.filter((m) => !(m in spent)));
-    assert.match(coverage.note, /do not all carry the same fields/);
-    assert.match(coverage.note, /spent for today/);
-    assert.doesNotMatch(coverage.note, /Unlimited/);
-    assert.doesNotMatch(coverage.note, /real negative result/);
+    assert.deepEqual(results['1.1.1.1'], answers['1.1.1.1']);
+    assert.equal(results['8.8.8.8'].error.kind, 'quota_exceeded');
+    assert.deepEqual(coverage, batchCoverage([answers['1.1.1.1']]));
+    assert.doesNotMatch(coverage.note, /do not all carry the same fields/);
 });
 
 test('the note reaches a client that only renders content', async () => {

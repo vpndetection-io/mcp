@@ -35,11 +35,23 @@ async function connect(rung) {
     return client;
 }
 
+// A capped answer, which a free key past its day's lookups with every field gets, is a
+// `quota_exceeded` tool error carrying the same result and coverage in its text.
+function answerOf(out) {
+    if (out.isError !== true) {
+        return out.structuredContent;
+    }
+    const body = JSON.parse(out.content[0].text);
+    assert.equal(body.error.kind, 'quota_exceeded', out.content[0].text);
+    assert.equal(out.structuredContent, undefined);
+    return body;
+}
+
 async function coverageAt(rung) {
     const client = await connect(rung);
     try {
         const out = await client.callTool({ name: 'lookup_ip', arguments: { ip: VPN_IP } });
-        return out.structuredContent.coverage;
+        return answerOf(out).coverage;
     } finally {
         await client.close();
     }
@@ -71,7 +83,7 @@ for (const rung of RUNGS) {
         const client = await connect(rung);
         try {
             const out = await client.callTool({ name: 'lookup_ip', arguments: { ip: VPN_IP } });
-            const { result, coverage } = out.structuredContent;
+            const { result, coverage } = answerOf(out);
 
             for (const m of coverage.included) {
                 assert.ok(m in result, `${m} claimed as included but absent from the result`);
@@ -103,9 +115,9 @@ test('a higher tier never covers less than the tier below it', async () => {
                     `${rung.tier} dropped ${m}, which ${previous.tier} covered`);
             }
         }
-        // A free-plan key's answer is a paid one or Unlimited's depending on the day,
+        // A free-plan key's answer has every field or the basics depending on the day,
         // so it promises nothing to the rung above it.
-        if (rung.tier !== 'trial') {
+        if (rung.tier !== 'free') {
             previous = { tier: rung.tier, included: coverage.included };
         }
     }

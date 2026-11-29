@@ -192,7 +192,9 @@ test('every lookup fixture validates against the published outputSchema', async 
         const lookup = defs.find((d) => d.tool.name === 'lookup_ip');
         const validate = ajv.compile(lookup.tool.outputSchema);
         const out = await lookup.handler({ ip: c.body.ip });
-        assert.ok(validate(out.structuredContent),
+        // A capped answer is a tool error, whose basics and coverage must still read as a result's.
+        const { result, coverage } = out.isError === true ? JSON.parse(out.content[0].text) : out.structuredContent;
+        assert.ok(validate({ result: result, coverage: coverage }),
             `${c.name}: ${ajv.errorsText(validate.errors)}`);
     }
 });
@@ -247,7 +249,7 @@ function freeKeyServer(calls) {
             });
         }
         const ip = path.slice(1);
-        return new Response(JSON.stringify({ ip: ip, trial_expired: true }), {
+        return new Response(JSON.stringify({ ip: ip, cap_reached: false }), {
             status: 200, headers: { 'content-type': 'application/json' },
         });
     };
@@ -265,7 +267,7 @@ test("a free-plan key's short list is looked up one address at a time", async ()
     assert.deepEqual(Object.keys(results), ips);
     for (const ip of ['9.9.9.1', '9.9.9.2']) {
         assert.equal(results[ip].ip, ip);
-        assert.equal(results[ip].trial_expired, true, `${ip} is the single lookup's answer`);
+        assert.equal(results[ip].cap_reached, false, `${ip} is the single lookup's answer`);
     }
     assert.equal(results['10.0.0.1'].is_bogon, true);
     assert.deepEqual(calls, ['POST /batch', 'GET /9.9.9.1', 'GET /9.9.9.2']);
