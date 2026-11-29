@@ -120,9 +120,21 @@ Each lookup comes back with a `coverage` block beside it:
 
 This matters more here than in a normal client library. A field missing from a result means your plan doesn't include it, never "we checked and found nothing" - and a model reading the result on its own will otherwise treat the absence as a negative answer. `coverage` states the difference explicitly so it can't.
 
-An answer to a key on the free plan also carries `trial_expired`: false while its organization's lookups of the UTC day answer every field, and true once those are used up and the answer has the basics, without `is_vpn`, which `coverage.note` then says. A new UTC day brings every field back.
+An answer to a key also carries `cap_reached`: false while it has every field, and true once your organization's lookups with every field are used and the API answers with the basics. Such a lookup comes back as an error rather than a result, so an assistant tells you the fields are missing instead of reading the basics as the whole answer. Its `kind` is `quota_exceeded`, and it still carries the basics as `result`, with their `coverage`:
 
-An answer to a key on a paid plan carries `cap_reached` the same way: false while the answer has every field, and true once its organization's overage cap is reached. Past the cap a lookup is answered with the basics and `is_vpn` and not billed, and `coverage.note` says the cap left the other fields out, not the plan. Raising or removing the cap in Billing brings them back.
+```json
+{
+  "error": { "kind": "quota_exceeded", "message": "the organization's lookups with every field are used; this answer has the basics", "retryable": false },
+  "result": { "ip": "45.83.91.1", "is_relay": false, "is_tor": false, "...": "...", "cap_reached": true },
+  "coverage": {
+    "included": ["ip", "is_relay", "is_tor", "relay", "tor", "location", "asn"],
+    "not_included": ["is_vpn", "is_hosting", "is_cdn", "vpn", "hosting", "..."],
+    "note": "This organization's lookups with every field are used, so this answer has the basics ..."
+  }
+}
+```
+
+In `lookup_ips`, such an address carries a `quota_exceeded` error in place of a result, and the other addresses are answered. A free key's lookups with every field come back with the new UTC day, and a paid key's when its quota renews or its overage cap is raised or removed in Billing.
 
 ## Other Libraries
 
