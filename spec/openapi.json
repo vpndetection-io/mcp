@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "VPNDetection API",
-    "description": "The VPNDetection API: classify any IP address, and download the databases\nbehind the answers.\n\nLookups need no API key to try: the free plan answers each address's first\nlookups of the day without one. A free API key answers the core fields with\nno cap and your organization's first lookups each day with every field. The\nData plan answers every field on every lookup. The free plan's answers may be\nused commercially, but not redistributed or used in a competing service\n(https://vpndetection.io/terms#no-key).\n\nSee https://docs.vpndetection.io for guides and https://github.com/vpndetection-io\nfor the official client libraries.\n",
+    "description": "The VPNDetection API: classify any IP address, and download the databases\nbehind the answers.\n\nLookups need no API key to try: the free plan answers each address's first\nlookups of the day without one. A free API key answers your organization's\nfirst lookups each day with every field, and the basics with no cap. The\nData plan answers every field on every lookup. The free plan's answers may be\nused commercially, but not redistributed or used in a competing service\n(https://vpndetection.io/terms#no-key).\n\nSee https://docs.vpndetection.io for guides and https://github.com/vpndetection-io\nfor the official client libraries.\n",
     "contact": {
       "name": "VPNDetection Support",
       "email": "support@vpndetection.io",
@@ -62,7 +62,7 @@
           "Lookup"
         ],
         "summary": "Lookup",
-        "description": "Answers what is known about a single IPv4 or IPv6 address. Which fields\ncome back is decided by the presented key; with no key, on the free\nplan, the answer is `ip`, `is_vpn`, the Tor and relay members,\n`is_anycast`, `hostname`, `location` and `asn`.\n",
+        "description": "Answers what is known about a single IPv4 or IPv6 address. Which fields\ncome back is decided by the presented key; with no key, on the free\nplan, the answer is `ip`, `is_vpn`, the Tor and relay members,\n`is_anycast`, `hostname`, `location` and `asn`; a free-plan key past its\nday's full answers gets the same without `is_vpn`.\n",
         "parameters": [
           {
             "in": "path",
@@ -238,11 +238,10 @@
                     }
                   },
                   "freeKeyCore": {
-                    "summary": "A free-plan key past its organization's full answers for the day, with the core fields",
+                    "summary": "A free-plan key past its organization's full answers for the day, with the basics",
                     "value": {
                       "ip": "146.70.116.130",
                       "is_bogon": false,
-                      "is_vpn": true,
                       "is_relay": false,
                       "is_tor": false,
                       "is_anycast": false,
@@ -374,7 +373,7 @@
                     }
                   },
                   "capReached": {
-                    "summary": "A key on a paid plan past its organization's overage cap, with the core fields",
+                    "summary": "A key on a paid plan past its organization's overage cap, with the basics and `is_vpn`",
                     "value": {
                       "ip": "146.70.116.130",
                       "is_bogon": false,
@@ -571,7 +570,7 @@
             }
           },
           "429": {
-            "description": "A rate limit with `Retry-After`, or without it a lookup with no key\npast its address's daily allowance, which a free API key answers past.\nA paid plan's overage cap is never a `429` by itself: it answers `200`\nwith the core fields and `cap_reached` `true`, and a burst past it is\nrate limited as a free one is.\n",
+            "description": "A rate limit with `Retry-After`, or without it a lookup with no key\npast its address's daily allowance, which a free API key answers past.\nA paid plan's overage cap is never a `429` by itself: it answers `200`\nwith the basics, `is_vpn` and `cap_reached` `true`, and a burst past it is\nrate limited as a free one is.\n",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying; absent on a spent allowance.",
@@ -766,7 +765,7 @@
             }
           },
           "429": {
-            "description": "A rate limit with `Retry-After`, or without it a lookup with no key\npast its address's daily allowance, which a free API key answers past.\nA paid plan's overage cap is never a `429` by itself: it answers `200`\nwith the core fields and `cap_reached` `true`, and a burst past it is\nrate limited as a free one is.\n",
+            "description": "A rate limit with `Retry-After`, or without it a lookup with no key\npast its address's daily allowance, which a free API key answers past.\nA paid plan's overage cap is never a `429` by itself: it answers `200`\nwith the basics, `is_vpn` and `cap_reached` `true`, and a burst past it is\nrate limited as a free one is.\n",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before retrying; absent on a spent allowance.",
@@ -845,7 +844,7 @@
           "Lookup"
         ],
         "summary": "Batch",
-        "description": "Answers up to 1000 addresses in one call. Each distinct string in `ips`\nis one lookup: it costs exactly what `GET /{ip}` costs for that address\nand comes back with exactly the fields that call would carry for your\nplan. Exact duplicates collapse to one entry and one lookup.\n\nBoth maps in the answer are keyed by the string you sent, so nothing has\nto be lined up by position; the `ip` inside each result is the\nnormalized form. An address that could not be answered sits in `errors`\nwith the status and message the single lookup would have given, and\nnever disturbs the others: a string that is not an address is a `400`\nthere. An overage cap reached part way through answers the remaining\nentries with the core fields and `cap_reached` `true`, in `results`.\n\nThe call itself fails only for the reasons below, and a `429` on the\ncall carries `Retry-After` unless a lookup with no key is past its\naddress's daily allowance: the batch is admitted or refused whole,\nnever per entry.\n\nA batch needs a paid plan: without a key the call is refused with `401`,\nand with a key on the free plan with `402`, unless it names one address,\nwhich is answered as `GET /{ip}` would answer it, under the same rate\nlimit. The free plan looks up one address at a time.\n",
+        "description": "Answers up to 1000 addresses in one call. Each distinct string in `ips`\nis one lookup: it costs exactly what `GET /{ip}` costs for that address\nand comes back with exactly the fields that call would carry for your\nplan. Exact duplicates collapse to one entry and one lookup.\n\nBoth maps in the answer are keyed by the string you sent, so nothing has\nto be lined up by position; the `ip` inside each result is the\nnormalized form. An address that could not be answered sits in `errors`\nwith the status and message the single lookup would have given, and\nnever disturbs the others: a string that is not an address is a `400`\nthere. An overage cap reached part way through answers the remaining\nentries with the basics, `is_vpn` and `cap_reached` `true`, in `results`.\n\nThe call itself fails only for the reasons below, and a `429` on the\ncall carries `Retry-After` unless a lookup with no key is past its\naddress's daily allowance: the batch is admitted or refused whole,\nnever per entry.\n\nA batch needs a paid plan: without a key the call is refused with `401`,\nand with a key on the free plan with `402`, unless it names one address,\nwhich is answered as `GET /{ip}` would answer it, under the same rate\nlimit. The free plan looks up one address at a time.\n",
         "security": [
           {
             "apiKeyQuery": []
@@ -986,7 +985,7 @@
                     }
                   },
                   "capReached": {
-                    "summary": "A key on a paid plan whose overage cap was already reached, answered with the core fields",
+                    "summary": "A key on a paid plan whose overage cap was already reached, answered with the basics and `is_vpn`",
                     "value": {
                       "results": {
                         "146.70.116.130": {
@@ -1587,7 +1586,7 @@
         "description": "Answers what the presented key is, what plan is behind it, and what has\nbeen spent against that plan's allowance in the current window.\n",
         "responses": {
           "200": {
-            "description": "The key's entitlements and consumption. On the free plan, Free,\nusage is the UTC day's lookups answered with every field, against\nits daily limit, and no hard limit, since nothing stops a lookup past\nit: its core fields have no cap. The daily limit is on the pricing\npage, never fixed here.\n",
+            "description": "The key's entitlements and consumption. On the free plan, Free,\nusage is the UTC day's lookups answered with every field, against\nits daily limit, and no hard limit, since nothing stops a lookup past\nit: the basics have no cap. The daily limit is on the pricing\npage, never fixed here.\n",
             "content": {
               "application/json": {
                 "schema": {
@@ -2354,10 +2353,9 @@
     "schemas": {
       "LookupResponse": {
         "type": "object",
-        "description": "The union of every tier's answer. Every answer carries `ip`, `is_bogon`,\n`is_vpn`, the Tor and relay members, `is_anycast`, `hostname`, `location` and\n`asn`, with or without a key;\neach remaining field is present when your tier includes it, and absent\notherwise. A client that must work across plans should treat an absent\nflag as unknown rather than as `false`.\n",
+        "description": "The union of every tier's answer. Every answer carries `ip`, `is_bogon`,\nthe Tor and relay members, `is_anycast`, `hostname`, `location` and\n`asn`, with or without a key, and `is_vpn` all but a free-plan key's past\nits day's full answers;\neach remaining field is present when your tier includes it, and absent\notherwise. A client that must work across plans should treat an absent\nflag as unknown rather than as `false`.\n",
         "required": [
-          "ip",
-          "is_vpn"
+          "ip"
         ],
         "properties": {
           "ip": {
@@ -2371,7 +2369,7 @@
           },
           "is_vpn": {
             "type": "boolean",
-            "description": "Whether the address is VPN infrastructure. Keys off presence in the\nVPN dataset, so an unattributed range with no provider is still\n`true`.\n"
+            "description": "Whether the address is VPN infrastructure. Keys off presence in the\nVPN dataset, so an unattributed range with no provider is still\n`true`. Absent from a free-plan key's answer past its day's full\nanswers.\n"
           },
           "is_hosting": {
             "type": "boolean",
@@ -2603,11 +2601,11 @@
           },
           "trial_expired": {
             "type": "boolean",
-            "description": "On every answer to a key on the free plan, and on no other: `false`\nwhile its organization's lookups of the UTC day answer every field,\n`true` once those are used up and the answer has the core fields.\n"
+            "description": "On every answer to a key on the free plan, and on no other: `false`\nwhile its organization's lookups of the UTC day answer every field,\n`true` once those are used up and the answer has the basics.\n"
           },
           "cap_reached": {
             "type": "boolean",
-            "description": "On every answer to a key on a paid plan, and on no other: `false`\nwhile the answer has every field, `true` once its organization's\noverage cap is reached and the answer has the core fields. Lookups\nanswered past the cap are not billed; raising or removing the cap in\nBilling turns it `false` again.\n"
+            "description": "On every answer to a key on a paid plan, and on no other: `false`\nwhile the answer has every field, `true` once its organization's\noverage cap is reached and the answer has the basics and `is_vpn`. Lookups\nanswered past the cap are not billed; raising or removing the cap in\nBilling turns it `false` again.\n"
           }
         }
       },
@@ -2778,7 +2776,7 @@
           },
           "hits_days_pct": {
             "type": "integer",
-            "description": "The percentage of days in the window on which the address was seen,\nas of its last day in it once it has left. A high value means a\nstable pool member rather than a one-off sighting.\n",
+            "description": "The highest share of the window's days, in percent, on which any\none proxy network saw the address, as of its last day in it once it\nhas left. An address several networks share reads its busiest\nnetwork's share, not the days they saw it on together. A high value\nmeans a stable pool member rather than a one-off sighting.\n",
             "example": 63
           },
           "providers_num": {
@@ -3973,7 +3971,7 @@
             "type": "integer",
             "format": "int64",
             "nullable": true,
-            "description": "Where full answers stop: past it, a paid key is answered with\nthe core fields and `cap_reached: true`, uncharged, until the\nwindow ends or the cap is raised. NULL means never, which is the\nnormal state of an uncapped paid plan and is not the same as zero.\nAbove the quota and below this, requests are served and billed as\noverage.\n"
+            "description": "Where full answers stop: past it, a paid key is answered with\nthe basics, `is_vpn` and `cap_reached: true`, uncharged, until the\nwindow ends or the cap is raised. NULL means never, which is the\nnormal state of an uncapped paid plan and is not the same as zero.\nAbove the quota and below this, requests are served and billed as\noverage.\n"
           },
           "window_start": {
             "type": "string",

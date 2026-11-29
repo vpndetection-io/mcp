@@ -38,8 +38,8 @@ for (const m of markers) {
 const echoes = queryParams('/{ip}').filter((m) => m in lookup.properties);
 const members = Object.keys(lookup.properties).filter((m) => !markers.includes(m) && !echoes.includes(m));
 
-// `ip` and `is_vpn` are the spec's required members, so they are served at every
-// tier and can never be part of an absence note.
+// The spec's required members (`ip`) are served on every answer, so they can never be
+// part of an absence note.
 const gated = members.filter((m) => !(lookup.required ?? []).includes(m));
 
 const downloadsLimit = queryParam('/api/v1/database/downloads', 'limit');

@@ -24,8 +24,8 @@ const NOTE_PARTIAL = 'The fields in not_included were not returned, because this
     + 'a CDN or a proxy on the basis of a field missing from this result.';
 
 const NOTE_DAY_SPENT = 'This key is on the free plan, and its organization\'s answers with every '
-    + 'field are spent for today, so this answer has the basics and the fields in not_included, is_vpn '
-    + 'among them, were not returned. A new UTC day brings them back. Their absence is not a negative '
+    + 'field are spent for today, so this answer has the basics and the fields in not_included were '
+    + 'not returned. A new UTC day brings them back. Their absence is not a negative '
     + 'result: the address was never checked against those datasets. Do not state or imply that the '
     + 'address is not a VPN, hosting, a CDN or a proxy on the basis of a field missing from this result.';
 
@@ -46,8 +46,8 @@ const NOTE_UNKNOWN = 'No served answer was available to derive coverage from, so
     + 'nothing about which datasets the plan covers.';
 
 const NOTE_MIXED = 'The answers in this batch do not all carry the same fields, and these lists are the '
-    + 'narrowest answer\'s: one marked `cap_reached: true` or `trial_expired: true` has only the core '
-    + 'fields, while the others have every field.';
+    + 'narrowest answer\'s: one marked `cap_reached: true` or `trial_expired: true` has only the basics, '
+    + 'while the others have every field.';
 
 /**
  * The answer in the names the API publishes, which is what a model has read the

@@ -62,13 +62,22 @@ test('every lookup fixture reports exactly the members it did not cover', async 
     }
 });
 
+// The members the spec requires of every answer, read off the schema lookup_ip serves.
+const REQUIRED = toolsFor(serving({}).fetch).get('lookup_ip').tool.outputSchema.properties.result.required;
+
+// An answer of the spec's required members alone, taken from the corpus's bare case.
+function requiredOnly() {
+    const bare = data.lookup.find((c) => c.name === 'required-only-not-vpn').body;
+    return Object.fromEntries(REQUIRED.map((m) => [m, bare[m]]));
+}
+
 test('an answer of the required members alone names every gated member as not covered', async () => {
-    const bare = data.lookup.find((c) => c.name === 'required-only-not-vpn');
-    const stub = serving(bare.body);
-    const out = await toolsFor(stub.fetch).get('lookup_ip').handler({ ip: bare.body.ip });
+    const bare = requiredOnly();
+    const stub = serving(bare);
+    const out = await toolsFor(stub.fetch).get('lookup_ip').handler({ ip: bare.ip });
 
     assert.deepEqual(out.structuredContent.coverage.not_included, [...LOOKUP_GATED_MEMBERS]);
-    assert.deepEqual(out.structuredContent.coverage.included, ['ip', 'is_vpn']);
+    assert.deepEqual(out.structuredContent.coverage.included, REQUIRED);
     assert.match(out.structuredContent.coverage.note, /not a negative result/);
 });
 
@@ -86,7 +95,7 @@ const NEWER_PAID_MEMBERS = (() => {
 
 test('a max answer that found nothing reports full coverage, not absence', async () => {
     const max = data.lookup.find((c) => c.name === 'max-nothing-found');
-    const { location, asn } = data.lookup.find((c) => c.name === 'unlimited-location-asn').body;
+    const { location, asn } = data.lookup.find((c) => c.name === 'free-location-asn').body;
     const body = {
         ...max.body, ...NEWER_PAID_MEMBERS, is_bogon: SERVED_IS_BOGON, location: location, asn: asn,
     };
@@ -112,13 +121,13 @@ test('a served flag stays apart from a detail object that was not served', async
     assert.ok(cov.not_included.includes('vpn'));
 });
 
-// The Unlimited tier's answer carries the Tor and relay members, location and
-// asn, and coverage must name the flags a paid plan adds as not covered, never
-// as false.
-test('an Unlimited answer names the flags a paid plan adds as not covered', async () => {
-    const unlimited = data.lookup.find((c) => c.name === 'unlimited-location-asn');
-    const stub = serving(unlimited.body);
-    const out = await toolsFor(stub.fetch).get('lookup_ip').handler({ ip: unlimited.body.ip });
+// The free plan's answer carries the Tor and relay members, location and asn,
+// and coverage must name the flags a paid plan adds as not covered, never as
+// false.
+test("a free plan's answer names the flags a paid plan adds as not covered", async () => {
+    const free = data.lookup.find((c) => c.name === 'free-location-asn');
+    const stub = serving(free.body);
+    const out = await toolsFor(stub.fetch).get('lookup_ip').handler({ ip: free.body.ip });
     const cov = out.structuredContent.coverage;
 
     assert.ok(cov.included.includes('is_tor'));
@@ -130,8 +139,8 @@ test('an Unlimited answer names the flags a paid plan adds as not covered', asyn
 // trial_expired says which answer a free-plan key got, so it is neither a dataset
 // covered nor one left out, and the result carries it verbatim.
 test("a free-plan key's full answer reports full coverage and keeps trial_expired", async () => {
-    const trial = data.lookup.find((c) => c.name === 'trial-full-answer');
-    const body = { ...trial.body, ...NEWER_PAID_MEMBERS, is_bogon: SERVED_IS_BOGON };
+    const full = data.lookup.find((c) => c.name === 'free-key-full-answer');
+    const body = { ...full.body, ...NEWER_PAID_MEMBERS, is_bogon: SERVED_IS_BOGON };
     const stub = serving(body);
     const out = await toolsFor(stub.fetch).get('lookup_ip').handler({ ip: body.ip });
     const { result, coverage } = out.structuredContent;
@@ -143,7 +152,7 @@ test("a free-plan key's full answer reports full coverage and keeps trial_expire
 });
 
 test("a free-plan key's spent day says so beside what was not covered", async () => {
-    const spent = data.lookup.find((c) => c.name === 'trial-expired-answer');
+    const spent = data.lookup.find((c) => c.name === 'free-key-basics');
     const stub = serving(spent.body);
     const out = await toolsFor(stub.fetch).get('lookup_ip').handler({ ip: spent.body.ip });
     const { result, coverage } = out.structuredContent;
@@ -152,6 +161,8 @@ test("a free-plan key's spent day says so beside what was not covered", async ()
     assert.ok(!coverage.included.includes('trial_expired'));
     assert.ok(!coverage.not_included.includes('trial_expired'));
     assert.ok(coverage.not_included.includes('is_hosting'));
+    assert.ok(coverage.not_included.includes('is_vpn'), 'the basics carry no is_vpn');
+    assert.match(coverage.note, /not a VPN/);
     assert.match(coverage.note, /spent for today/);
     assert.match(coverage.note, /new UTC day/);
     assert.doesNotMatch(coverage.note, /Unlimited|trial/);
@@ -159,7 +170,7 @@ test("a free-plan key's spent day says so beside what was not covered", async ()
 });
 
 // cap_reached says a paid key's organization is past the overage cap it set, so the
-// answer has the core fields: the cap left the rest out, never the plan, which has them.
+// answer has the basics and is_vpn: the cap left the rest out, never the plan, which has them.
 test("a paid key past its overage cap says the cap left the fields out, not the plan", async () => {
     const capped = data.lookup.find((c) => c.name === 'cap-reached-answer');
     const stub = serving(capped.body);
@@ -212,11 +223,11 @@ test('a batch the overage cap stops part way through reports its narrowest answe
 
 // A free-plan key's batch is refused with a 402 and its addresses looked up one at
 // a time, so its full answers for the day can run out between them: the first
-// answer then has every field and the next only the core fields.
+// answer then has every field and the next only the basics.
 test('a batch the day runs out part way through reports its narrowest answer', async () => {
     const answers = {
-        '1.1.1.1': { ...data.lookup.find((c) => c.name === 'trial-full-answer').body, ip: '1.1.1.1' },
-        '8.8.8.8': { ...data.lookup.find((c) => c.name === 'trial-expired-answer').body, ip: '8.8.8.8' },
+        '1.1.1.1': { ...data.lookup.find((c) => c.name === 'free-key-full-answer').body, ip: '1.1.1.1' },
+        '8.8.8.8': { ...data.lookup.find((c) => c.name === 'free-key-basics').body, ip: '8.8.8.8' },
     };
     for (const body of Object.values(answers)) {
         body.is_bogon = SERVED_IS_BOGON;
@@ -362,10 +373,10 @@ test('a value the API adds to a list comes back as served, and only a closed lis
 });
 
 test('batch coverage comes from a served answer, never from a bogon', async () => {
-    const bare = data.lookup.find((c) => c.name === 'required-only-not-vpn');
-    const stub = serving(bare.body);
+    const bare = requiredOnly();
+    const stub = serving(bare);
     const out = await toolsFor(stub.fetch).get('lookup_ips')
-        .handler({ ips: ['10.0.0.1', bare.body.ip] });
+        .handler({ ips: ['10.0.0.1', bare.ip] });
 
     assert.deepEqual(out.structuredContent.coverage.not_included, [...LOOKUP_GATED_MEMBERS],
         'the bogon full shape must not be read as full plan coverage');

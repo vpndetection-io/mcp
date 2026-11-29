@@ -237,7 +237,7 @@ test('every member a bogon answer carries is declared, in both lookup tools', as
 
 // What staging answers a free-plan key: a batch of two or more refused with a 402,
 // and a single lookup answered.
-function trialServer(calls) {
+function freeKeyServer(calls) {
     return async (input) => {
         const { pathname: path, search } = new URL(input.url);
         calls.push(`${input.method} ${path}${search}`);
@@ -247,7 +247,7 @@ function trialServer(calls) {
             });
         }
         const ip = path.slice(1);
-        return new Response(JSON.stringify({ ip: ip, is_vpn: false, trial_expired: true }), {
+        return new Response(JSON.stringify({ ip: ip, trial_expired: true }), {
             status: 200, headers: { 'content-type': 'application/json' },
         });
     };
@@ -255,7 +255,7 @@ function trialServer(calls) {
 
 test("a free-plan key's short list is looked up one address at a time", async () => {
     const calls = [];
-    const batch = toolsFor(trialServer(calls)).find((d) => d.tool.name === 'lookup_ips');
+    const batch = toolsFor(freeKeyServer(calls)).find((d) => d.tool.name === 'lookup_ips');
     const ips = ['9.9.9.1', '9.9.9.2', '10.0.0.1'];
 
     const out = await batch.handler({ ips: ips });
@@ -273,7 +273,7 @@ test("a free-plan key's short list is looked up one address at a time", async ()
 
 test("a free-plan key's long list keeps the refusal, and says what to pass instead", async () => {
     const calls = [];
-    const batch = toolsFor(trialServer(calls)).find((d) => d.tool.name === 'lookup_ips');
+    const batch = toolsFor(freeKeyServer(calls)).find((d) => d.tool.name === 'lookup_ips');
     const ips = Array.from({ length: 11 }, (_, i) => `9.9.9.${i + 1}`);
 
     const out = await batch.handler({ ips: ips });
@@ -350,7 +350,7 @@ test("lookup_ips sends each address's agent with the batch", async () => {
 
 test("a free-plan key's single lookups carry each address's agent", async () => {
     const calls = [];
-    const batch = toolsFor(trialServer(calls)).find((d) => d.tool.name === 'lookup_ips');
+    const batch = toolsFor(freeKeyServer(calls)).find((d) => d.tool.name === 'lookup_ips');
 
     await batch.handler({ ips: ['9.9.9.1', '9.9.9.2'], user_agents: { '9.9.9.1': 'curl/8.14.1' } });
 
@@ -359,7 +359,7 @@ test("a free-plan key's single lookups carry each address's agent", async () => 
 
 test('an agent for an address not in ips is refused by name, before any request', async () => {
     const calls = [];
-    const batch = toolsFor(trialServer(calls)).find((d) => d.tool.name === 'lookup_ips');
+    const batch = toolsFor(freeKeyServer(calls)).find((d) => d.tool.name === 'lookup_ips');
 
     const out = await batch.handler({ ips: ['9.9.9.1'], user_agents: { '9.9.9.1 ': 'curl/8.14.1' } });
 
