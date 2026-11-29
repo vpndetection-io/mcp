@@ -2,6 +2,13 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.3.4 are described by their release commits.
 
+## 7.0.0 - 2026-11-29
+
+### Breaking changes
+
+- A capped lookup is a tool error carrying the basics, on vpndetection 6.0.0 ([`d7df835`](https://github.com/vpndetection-io/mcp/commit/d7df8355426f67cb6b847c412f7885b1f0954e62))
+- Drop the deprecated BATCH_LIMIT export ([`84c08a7`](https://github.com/vpndetection-io/mcp/commit/84c08a7d3c07118cab1e1213439295e7984577da))
+
 ## 6.9.4 - 2026-11-29
 
 ### Fixes
