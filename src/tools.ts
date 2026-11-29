@@ -12,13 +12,6 @@ import {
     DOWNLOADS_LIMIT_DEFAULT, DOWNLOADS_LIMIT_MIN, ENTITLEMENT_SCHEMA, LOOKUP_RESULT_SCHEMA,
 } from './schema.gen.js';
 
-/**
- * @deprecated Nothing enforces this since 5.2.0: `lookup_ips` takes any number of
- * addresses. It is the cap the tool had before, kept only so an importer still
- * compiles, and it goes at the next major.
- */
-export const BATCH_LIMIT = 100;
-
 export { DOWNLOADS_LIMIT };
 
 // Both spellings of a database ID, stated wherever one is taken. `list_databases`
