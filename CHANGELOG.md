@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.3.4 are described by their release commits.
 
+## 7.0.1 - 2026-11-30
+
+### Fixes
+
+- Re-pin the spec to 2026.11.30: a capped paid answer's basics wording ([`5ab6d45`](https://github.com/vpndetection-io/mcp/commit/5ab6d45725495c7c121d6dd2eee78148adb4452e))
+
 ## 7.0.0 - 2026-11-29
 
 ### Breaking changes
