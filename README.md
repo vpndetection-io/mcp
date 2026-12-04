@@ -42,7 +42,7 @@ Install our extension, which runs the npm package below on your machine:
 gemini extensions install https://github.com/vpndetection-io/mcp
 ```
 
-It asks for your API key and keeps it in your system keychain. Leave it blank to start without one.
+It asks for your API key and keeps it in your system keychain. A free key from the [console](https://app.vpndetection.io) answers the lookups.
 
 ### In any other MCP client
 
@@ -50,24 +50,7 @@ Point it at `https://mcp.vpndetection.io/mcp`. A client that supports MCP author
 
 ### On your own machine
 
-**No API key needed to try it.** Without one, the [free plan](https://vpndetection.io/pricing) answers `ip`, `is_vpn`, Tor and relay detection, `is_anycast`, `hostname` (the reverse DNS name), country-level `location` and `asn` with the AS's country and RPKI status. A free API key answers more: every field on your organization's first lookups each day, and those fields but `is_vpn` after them. A paid plan answers every field: `is_hosting`, `is_cdn`, the four proxy flags and `is_bot` as well, the carrier and satellite flags, the five service flags (SSH, SMTP, web, DNS resolver and BitTorrent), city-level `location`, the AS's `type`, the `company` and the `abuse` contact, whose bot uses the address in `bot`, and the provider, confidence and last-seen detail behind each flag.
-
-Add this to your MCP client's config:
-
-```json
-{
-  "mcpServers": {
-    "vpndetection": {
-      "command": "npx",
-      "args": ["-y", "vpndetection-mcp"]
-    }
-  }
-}
-```
-
-Requires Node.js 22 or newer.
-
-A key on a paid plan unlocks every field. Put it in the environment:
+**Start with a free API key**, no card needed: create one in the [console](https://app.vpndetection.io) and put it in your MCP client's config:
 
 ```json
 {
@@ -81,6 +64,10 @@ A key on a paid plan unlocks every field. Put it in the environment:
 }
 ```
 
+Requires Node.js 22 or newer.
+
+A free key answers the core answer on its organization's quota: `ip`, `is_vpn`, Tor and relay detection, `is_anycast`, `hostname` (the reverse DNS name), country-level `location` and `asn` with the AS's country and RPKI status. Past the quota, a lookup is refused with `quota_exceeded` until the quota resets. The [Data plan](https://vpndetection.io/pricing) answers every field: `is_hosting`, `is_cdn`, the four proxy flags and `is_bot` as well, the carrier and satellite flags, the five service flags (SSH, SMTP, web, DNS resolver and BitTorrent), city-level `location`, the AS's `type`, the `company` and the `abuse` contact, whose bot uses the address in `bot`, and the provider, confidence and last-seen detail behind each flag.
+
 `VPNDETECTION_BASE_URL` overrides the endpoint if you need to point somewhere else.
 
 ## Tools
@@ -89,7 +76,7 @@ A key on a paid plan unlocks every field. Put it in the environment:
 |---|---|
 | `lookup_ip` | Classify one address. Pass the `User-Agent` a client at that address sent as `user_agent`, and the answer's `user_agent` says whether the address bears it out, which tells a real crawler from one forging its agent. An answer without it did not check the agent. |
 | `lookup_ips` | Classify a whole list of addresses in one call, keyed by address. A long list is batched for you. `user_agents` takes one `User-Agent` per address, keyed as in `ips`, and checks each as `lookup_ip` does. Needs a key on a paid plan; with a key on the free plan, a list of up to 10 addresses is looked up one address at a time instead. |
-| `my_entitlement` | What this key is entitled to and what it has spent: plan, field tier, requests so far, allowance, and when it resets. |
+| `my_entitlement` | What this key is entitled to and what it has spent: plan, field tier, requests so far, quota, and when it resets. |
 | `list_databases` | Every database we publish, with its `standing` for your organization: `licensed`, `expired` or `unlicensed`. |
 | `database_metadata` | A database's columns, sample rows, row count, build date and file sizes. |
 | `database_checksum` | The published digests for one database file. |
@@ -101,7 +88,7 @@ Every tool is read-only. There is deliberately no download tool: the databases r
 
 **There is deliberately no `my_ip` tool, although every client library has one.** Over a hosted transport the address our edge observes belongs to whatever proxied the call - Claude's infrastructure, not the person asking - so the tool would answer confidently and wrongly for the only reading anyone would put on it. `my_entitlement` has no such problem and is the same answer from any transport, because it describes the credential rather than the connection. A test pins the tool's absence so it cannot be added back by accident.
 
-A paid plan's usage counts against the anniversary of the subscription, not the calendar month and not the billing period, and the free plan's counts the UTC day's lookups answered with every field. `hard_limit` is where full answers stop, and a null one means they never do; it is not a limit of zero.
+Usage counts against your organization's quota, from `window_start` to `window_end`: the same number a lookup is gated on. `hard_limit` is where answers stop (on the free plan, the quota), and a null one means they never do, the normal state of a paid plan with no overage cap; it is not a limit of zero.
 
 ## Reading a result
 
@@ -120,21 +107,15 @@ Each lookup comes back with a `coverage` block beside it:
 
 This matters more here than in a normal client library. A field missing from a result means your plan doesn't include it, never "we checked and found nothing" - and a model reading the result on its own will otherwise treat the absence as a negative answer. `coverage` states the difference explicitly so it can't.
 
-An answer to a key also carries `cap_reached`: false while it has every field, and true once your organization's lookups with every field are used and the API answers with the basics. Such a lookup comes back as an error rather than a result, so an assistant tells you the fields are missing instead of reading the basics as the whole answer. Its `kind` is `quota_exceeded`, and it still carries the basics as `result`, with their `coverage`:
+Once your organization has used its quota, or a paid plan its overage cap, the API refuses a lookup, and the tool returns that as an error, `quota_exceeded`, with no answer in it and `retryable` false, so your assistant tells you rather than trying again:
 
 ```json
 {
-  "error": { "kind": "quota_exceeded", "message": "the organization's lookups with every field are used; this answer has the basics", "retryable": false },
-  "result": { "ip": "45.83.91.1", "is_relay": false, "is_tor": false, "...": "...", "cap_reached": true },
-  "coverage": {
-    "included": ["ip", "is_relay", "is_tor", "relay", "tor", "location", "asn"],
-    "not_included": ["is_vpn", "is_hosting", "is_cdn", "vpn", "hosting", "..."],
-    "note": "This organization's lookups with every field are used, so this answer has the basics ..."
-  }
+  "error": { "kind": "quota_exceeded", "message": "this organization's quota is used until it resets; ...", "retryable": false }
 }
 ```
 
-In `lookup_ips`, such an address carries a `quota_exceeded` error in place of a result, and the other addresses are answered. A free key's lookups with every field come back with the new UTC day, and a paid key's when its quota renews or its overage cap is raised or removed in Billing.
+In `lookup_ips`, each refused address's entry is that error, and the rest of the list is answered as usual. An answer to a key carries `cap_reached`, which is false; one that read true would be returned as the same error, carrying its basics as `result` with their `coverage`.
 
 ## Other Libraries
 

@@ -11,7 +11,7 @@
   "settings": [
     {
       "name": "API key",
-      "description": "Your VPNDetection API key; lookups answer without one, with fewer fields",
+      "description": "Your VPNDetection API key; a free one from app.vpndetection.io answers the lookups",
       "envVar": "VPNDETECTION_API_KEY",
       "sensitive": true
     }

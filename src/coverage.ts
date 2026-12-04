@@ -23,8 +23,8 @@ const NOTE_PARTIAL = 'The fields in not_included were not returned, because this
     + 'against those datasets. Do not state or imply that the address is not hosting, a relay, Tor, '
     + 'a CDN or a proxy on the basis of a field missing from this result.';
 
-// The basics a capped lookup's error carries: the tool answers it as an error, never as a result, and this
-// says why the fields are missing without naming a figure or a plan.
+// The basics a capped lookup's error carries, unreached since the API refuses a spent quota with a 429
+// (2026-12-04) but kept while the SDK raises on one whose `cap_reached` is true. It names no figure or plan.
 const NOTE_CAPPED = 'This organization\'s lookups with every field are used, so this answer has the basics '
     + 'and the fields in not_included were not returned. Their absence is not a negative result: the '
     + 'address was never checked against those datasets. Do not state or imply that the address is not '
@@ -35,7 +35,7 @@ const NOTE_FULL = 'This plan covers every dataset the API serves, so every field
 
 const NOTE_BOGON = 'This is a private, reserved or otherwise non-routable address. It was answered '
     + 'locally without calling the API, so every flag is false by definition rather than by lookup, '
-    + 'and it did not count against the key\'s allowance.';
+    + 'and it did not count against the organization\'s quota.';
 
 const NOTE_UNKNOWN = 'No served answer was available to derive coverage from, so this batch says '
     + 'nothing about which datasets the plan covers.';

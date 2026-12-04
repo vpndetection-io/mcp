@@ -237,9 +237,13 @@ test('every member a bogon answer carries is declared, in both lookup tools', as
     assert.deepEqual(undeclared(entry, entrySchema), []);
 });
 
-// What staging answers a free-plan key: a batch of two or more refused with a 402,
-// and a single lookup answered.
-function freeKeyServer(calls) {
+// The API's refusal of a lookup past its organization's quota: a 429 without Retry-After.
+const QUOTA_SPENT = 'this organization\'s quota is used until it resets; the Data plan answers on, with every '
+    + 'field: https://app.vpndetection.io/billing/plan';
+
+// What staging answers a free-plan key: a batch of two or more refused with a 402, and a
+// single lookup answered, or refused for each address in `spent`.
+function freeKeyServer(calls, spent = []) {
     return async (input) => {
         const { pathname: path, search } = new URL(input.url);
         calls.push(`${input.method} ${path}${search}`);
@@ -249,6 +253,11 @@ function freeKeyServer(calls) {
             });
         }
         const ip = path.slice(1);
+        if (spent.includes(ip)) {
+            return new Response(JSON.stringify({ error: QUOTA_SPENT }), {
+                status: 429, headers: { 'content-type': 'application/json' },
+            });
+        }
         return new Response(JSON.stringify({ ip: ip, cap_reached: false }), {
             status: 200, headers: { 'content-type': 'application/json' },
         });
@@ -287,6 +296,42 @@ test("a free-plan key's long list keeps the refusal, and says what to pass inste
         assert.match(results[ip].error.message, /at most 10 addresses/, ip);
     }
     assert.deepEqual(calls, ['POST /batch'], 'no address is looked up on its own');
+});
+
+// Past its organization's quota the API refuses a lookup, so the model gets the API's sentence
+// and nothing to read as an answer, and is told not to retry.
+test('a lookup past the quota is a quota_exceeded error with no answer', async () => {
+    const one = toolsFor(freeKeyServer([], ['9.9.9.1'])).find((d) => d.tool.name === 'lookup_ip');
+    const out = await one.handler({ ip: '9.9.9.1' });
+    assert.equal(out.isError, true);
+    assert.equal(out.structuredContent, undefined);
+    assert.deepEqual(JSON.parse(out.content[0].text),
+        { error: { kind: 'quota_exceeded', message: QUOTA_SPENT, retryable: false } });
+
+    const ajv = new Ajv({ strict: false, allErrors: true });
+    addFormats(ajv);
+    const batch = toolsFor(freeKeyServer([], ['9.9.9.2'])).find((d) => d.tool.name === 'lookup_ips');
+    const validate = ajv.compile(batch.tool.outputSchema);
+    const many = await batch.handler({ ips: ['9.9.9.1', '9.9.9.2'] });
+    assert.equal(many.isError, undefined, 'one refused address must not fail the batch');
+    const { results } = many.structuredContent;
+    assert.equal(results['9.9.9.1'].ip, '9.9.9.1');
+    assert.deepEqual(results['9.9.9.2'], { error: { kind: 'quota_exceeded', message: QUOTA_SPENT } });
+    assert.ok(validate(many.structuredContent), ajv.errorsText(validate.errors));
+});
+
+// A plan's limit is its quota, which names no period and may change, and what no key answers
+// is stated nowhere: a model repeats what a tool's text tells it. The output schemas carry the
+// spec's own words, which the spec's owners keep.
+test('no tool text names an allowance, a period or a lookup without a key', () => {
+    for (const { tool } of toolsFor(serving({}))) {
+        const text = JSON.stringify([tool.title, tool.description, tool.inputSchema]);
+        assert.doesNotMatch(text, /\btrial/i, `${tool.name}: the free plan has no trial`);
+        assert.doesNotMatch(text, /allowance|UTC day|\bdaily\b|calendar month|anniversary/i,
+            `${tool.name}: a plan's limit is its quota`);
+        assert.doesNotMatch(text, /without (?:a|an API) key|no key|keyless/i,
+            `${tool.name}: every lookup takes a key`);
+    }
 });
 
 const GOOGLEBOT = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)';

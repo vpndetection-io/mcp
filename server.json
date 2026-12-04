@@ -20,7 +20,7 @@
       "environmentVariables": [
         {
           "name": "VPNDETECTION_API_KEY",
-          "description": "Your VPNDetection API key; lookups answer without one, with fewer fields",
+          "description": "Your VPNDetection API key; a free one from app.vpndetection.io answers the lookups",
           "isRequired": false,
           "isSecret": true,
           "format": "string"
