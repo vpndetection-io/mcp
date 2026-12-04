@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.3.4 are described by their release commits.
 
+## 7.0.2 - 2026-12-04
+
+### Fixes
+
+- Words: a key answers on its organization's quota, and every example sends one ([`ee994d4`](https://github.com/vpndetection-io/mcp/commit/ee994d4df60bec54e02d06d2aedb4e905a342113))
+
 ## 7.0.1 - 2026-11-30
 
 ### Fixes
