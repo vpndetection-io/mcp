@@ -155,12 +155,12 @@ export function createTools(ctx: ToolContext): ToolDef[] {
                 name: 'lookup_ip',
                 title: 'Look up an IP address',
                 description: 'Classify a single IPv4 or IPv6 address: whether it belongs to a VPN, '
-                    + 'a residential, datacenter, mobile or public proxy, a Tor node, a privacy relay '
-                    + 'or web gateway, a hosting provider or a CDN, with the provider name where we '
-                    + 'have one; whether a crawler or other bot uses it, and whose; whether it is '
-                    + 'anycast, or a mobile carrier\'s or satellite operator\'s space; and whether an '
-                    + 'SSH, mail or web server or an open DNS resolver answered on it, or a BitTorrent '
-                    + 'client was seen on it. '
+                    + 'a residential, datacenter, mobile or public proxy, an ISP proxy, a Tor node, '
+                    + 'a privacy relay or web gateway, a hosting provider or a CDN, with the provider '
+                    + 'name where we have one; whether a crawler or other bot uses it, and whose; '
+                    + 'whether it is anycast, or a mobile carrier\'s or satellite operator\'s space; '
+                    + 'and whether an SSH, mail or web server or an open DNS resolver answered on it, '
+                    + 'or a BitTorrent client was seen on it. '
                     + 'Pass the `User-Agent` a client at this address sent as `user_agent` to learn '
                     + 'whether the address bears it out, which tells a real crawler from one forging '
                     + 'its agent. '

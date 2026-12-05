@@ -133,22 +133,6 @@ test('an upstream failure becomes a tool execution error, not a throw', async ()
     assert.ok(JSON.parse(out.content[0].text).error.kind, 'the error carries a kind the model can act on');
 });
 
-// With no key, an address past its lookups for the day is a 429 with no Retry-After,
-// which retrying the same call cannot cure, so the model must not be told it can.
-test('a spent allowance without a key is not retryable, and says what answers on', async () => {
-    const spec = JSON.parse(readFileSync(new URL('../spec/openapi.json', import.meta.url), 'utf8'));
-    const { examples } = spec.paths['/{ip}'].get.responses['429'].content['application/json'];
-    const spent = examples.keylessSpent.value;
-    const lookup = toolsFor(serving(spent, 429)).find((d) => d.tool.name === 'lookup_ip');
-    const out = await lookup.handler({ ip: '146.70.116.130' });
-    const { error } = JSON.parse(out.content[0].text);
-
-    assert.equal(out.isError, true);
-    assert.equal(error.kind, 'quota_exceeded');
-    assert.equal(error.retryable, false);
-    assert.equal(error.message, spent.error);
-});
-
 // The hosted server depends on this package AND on `vpndetection`, so the two
 // can each resolve their own copy of the module. Two copies of a class are two
 // identities, so an `instanceof` check would quietly report every upstream
@@ -238,8 +222,8 @@ test('every member a bogon answer carries is declared, in both lookup tools', as
 });
 
 // The API's refusal of a lookup past its organization's quota: a 429 without Retry-After.
-const QUOTA_SPENT = 'this organization\'s quota is used until it resets; the Data plan answers on, with every '
-    + 'field: https://app.vpndetection.io/billing/plan';
+const QUOTA_SPENT = JSON.parse(readFileSync(new URL('../spec/openapi.json', import.meta.url), 'utf8'))
+    .paths['/{ip}'].get.responses['429'].content['application/json'].examples.quotaSpent.value.error;
 
 // What staging answers a free-plan key: a batch of two or more refused with a 402, and a
 // single lookup answered, or refused for each address in `spent`.
@@ -321,11 +305,11 @@ test('a lookup past the quota is a quota_exceeded error with no answer', async (
 });
 
 // A plan's limit is its quota, which names no period and may change, and what no key answers
-// is stated nowhere: a model repeats what a tool's text tells it. The output schemas carry the
-// spec's own words, which the spec's owners keep.
+// is stated nowhere: a model repeats what a tool's text tells it, the spec's words in its
+// output schema included.
 test('no tool text names an allowance, a period or a lookup without a key', () => {
     for (const { tool } of toolsFor(serving({}))) {
-        const text = JSON.stringify([tool.title, tool.description, tool.inputSchema]);
+        const text = JSON.stringify(tool);
         assert.doesNotMatch(text, /\btrial/i, `${tool.name}: the free plan has no trial`);
         assert.doesNotMatch(text, /allowance|UTC day|\bdaily\b|calendar month|anniversary/i,
             `${tool.name}: a plan's limit is its quota`);
@@ -915,6 +899,7 @@ const FLAG_WORDS = {
     is_vpn: 'a VPN',
     is_resproxy: 'residential',
     is_dcproxy: 'datacenter',
+    is_ispproxy: 'an ISP proxy',
     is_mobproxy: 'mobile',
     is_pubproxy: 'public proxy',
     is_tor: 'a Tor node',
