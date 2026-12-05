@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.3.4 are described by their release commits.
 
+## 7.1.0 - 2026-12-05
+
+### Features
+
+- Re-pin the spec to 2026.12.04: is_ispproxy and ispproxy, ISP proxies ([`a56f5d2`](https://github.com/vpndetection-io/mcp/commit/a56f5d29b887b308d5e879dae9f7c2d6754f5d29))
+
 ## 7.0.2 - 2026-12-04
 
 ### Fixes
