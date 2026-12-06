@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.3.4 are described by their release commits.
 
+## 7.1.1 - 2026-12-06
+
+### Fixes
+
+- Re-pin the spec to 2026.12.05.2: a proxy flag turns false after 90 days ([`16a82e3`](https://github.com/vpndetection-io/mcp/commit/16a82e3ee32ed7eb0ea41e1a7a92b09e1f9d9e69))
+
 ## 7.1.0 - 2026-12-05
 
 ### Features
