@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.3.4 are described by their release commits.
 
+## 7.1.3 - 2026-12-14
+
+### Fixes
+
+- Re-pin the spec to 2026.12.14: an ISP proxy's medium confidence reworded ([`13c5388`](https://github.com/vpndetection-io/mcp/commit/13c5388409dd41fa07d8c62ff57ad9fe33c413f5))
+
 ## 7.1.2 - 2026-12-07
 
 ### Fixes
