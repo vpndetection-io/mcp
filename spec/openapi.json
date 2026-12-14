@@ -9,7 +9,7 @@
       "url": "https://vpndetection.io"
     },
     "termsOfService": "https://vpndetection.io/terms",
-    "version": "2026.12.06"
+    "version": "2026.12.14"
   },
   "servers": [
     {
@@ -2645,7 +2645,7 @@
               "medium",
               "low"
             ],
-            "description": "How strongly the address is known to be an ISP proxy: `high` where a proxy\nservice is known to sell or run it, `medium` where it runs as a proxy server\nwhose seller isn't known, `low` where it shares a leased block with such\naddresses.\n",
+            "description": "How strongly the address is known to be an ISP proxy: `high` where a proxy\nservice is known to sell or run it, `medium` where it runs as a proxy server\nthat no proxy service is confirmed to sell (`provider`, where set, names the\nlikely one), `low` where it shares a leased block with such addresses.\n",
             "example": "high"
           }
         }
