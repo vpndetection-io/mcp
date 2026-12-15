@@ -35,8 +35,8 @@ async function connect(rung) {
     return client;
 }
 
-// A capped answer, which a free key past its day's lookups with every field gets, is a
-// `quota_exceeded` tool error carrying the same result and coverage in its text.
+// A capped answer, which an organization past its quota would get, is a `quota_exceeded`
+// tool error carrying the same result and coverage in its text.
 function answerOf(out) {
     if (out.isError !== true) {
         return out.structuredContent;
