@@ -2,6 +2,13 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.3.4 are described by their release commits.
 
+## 7.1.4 - 2026-12-15
+
+### Fixes
+
+- Re-pin the spec to 2026.12.14.3: a paid plan answers its own fields ([`ee6ab07`](https://github.com/vpndetection-io/mcp/commit/ee6ab0735c328cd994a593746f01a883f96791dc))
+- Name no plan: a field left out is on a higher paid plan ([`ee96455`](https://github.com/vpndetection-io/mcp/commit/ee964550a50b450eaa8015ece320c58dbaa363d7))
+
 ## 7.1.3 - 2026-12-14
 
 ### Fixes
