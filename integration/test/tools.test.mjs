@@ -115,8 +115,8 @@ test('a higher tier never covers less than the tier below it', async () => {
                     `${rung.tier} dropped ${m}, which ${previous.tier} covered`);
             }
         }
-        // A free-plan key's answer has every field or the basics depending on the day,
-        // so it promises nothing to the rung above it.
+        // A free-plan key's answer is the core answer, or none past its quota, so it
+        // promises nothing to the rung above it.
         if (rung.tier !== 'free') {
             previous = { tier: rung.tier, included: coverage.included };
         }

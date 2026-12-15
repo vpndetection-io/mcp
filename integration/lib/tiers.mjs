@@ -10,22 +10,20 @@
 // auth header at all, so an empty key runs as a second unauthenticated client
 // and every comparison against it is vacuously true.
 
-// Ascending, one rung per plan tier. `widens` is what the rung promises against
-// whichever observable rung sits below it: the first paid tier serves strictly
-// more than no key; every paid plan answers the same fields, so a higher paid
-// tier only keeps what the one under it serves. The free rung's key answers every
-// field for its organization's first lookups each UTC day and the basics after,
-// so it promises nothing and is never the rung a later one is compared against.
+// Ascending, one rung per plan tier. Each paid plan answers its own tier's fields,
+// and a higher paid tier covers at least what the one under it does. The free
+// rung's key answers the core answer on its organization's quota and a 429 past
+// it, so it promises nothing and is never the rung a later one is compared against.
 //
 // Field COUNTS are deliberately absent. Pinning "starter answers seven fields"
 // turns a pricing change into a red SDK build; the relation between the tiers is
 // what the client actually has to keep.
 export const RUNGS = [
-    { tier: 'unauth', secret: null, widens: false },
-    { tier: 'free', secret: 'VPNDETECTION_STAGING_KEY_FREE', widens: false },
-    { tier: 'starter', secret: 'VPNDETECTION_STAGING_KEY_STARTER', widens: true },
-    { tier: 'scale', secret: 'VPNDETECTION_STAGING_KEY_SCALE', widens: false },
-    { tier: 'max', secret: 'VPNDETECTION_STAGING_KEY_MAX', widens: false },
+    { tier: 'unauth', secret: null },
+    { tier: 'free', secret: 'VPNDETECTION_STAGING_KEY_FREE' },
+    { tier: 'starter', secret: 'VPNDETECTION_STAGING_KEY_STARTER' },
+    { tier: 'scale', secret: 'VPNDETECTION_STAGING_KEY_SCALE' },
+    { tier: 'max', secret: 'VPNDETECTION_STAGING_KEY_MAX' },
 ];
 
 export const UNAUTH_RUNG = RUNGS[0];
