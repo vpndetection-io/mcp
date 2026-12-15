@@ -18,14 +18,18 @@ export interface Coverage {
     note: string;
 }
 
+// Where a caller learns which plan answers a field, never a plan's name or figures.
+const PRICING_URL = 'https://vpndetection.io/pricing';
+
 const NOTE_PARTIAL = 'The fields in not_included were not returned, because this API key\'s plan does '
-    + 'not include them. Their absence is not a negative result: the address was never checked '
+    + `not include them; a higher paid plan does (${PRICING_URL}). Their absence is not a negative `
+    + 'result: the address was never checked '
     + 'against those datasets. Do not state or imply that the address is not hosting, a relay, Tor, '
     + 'a CDN or a proxy on the basis of a field missing from this result.';
 
 // The basics a capped lookup's error carries, unreached since the API refuses a spent quota with a 429
 // (2026-12-04) but kept while the SDK raises on one whose `cap_reached` is true. It names no figure or plan.
-const NOTE_CAPPED = 'This organization\'s lookups with every field are used, so this answer has the basics '
+const NOTE_CAPPED = 'This organization\'s quota is used up, so this answer has the basics '
     + 'and the fields in not_included were not returned. Their absence is not a negative result: the '
     + 'address was never checked against those datasets. Do not state or imply that the address is not '
     + 'a VPN, hosting, a CDN or a proxy on the basis of a field missing from this answer.';

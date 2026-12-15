@@ -98,10 +98,17 @@ const DOWNLOADS_INPUT = z.strictObject({
         + `the API defaults to ${DOWNLOADS_LIMIT_DEFAULT}.`),
 });
 
+// What a capped lookup tells the model, said in place of the SDK's message so it names no plan. The API
+// refuses a spent quota with a 429 instead since 2026-12-04, but the client SDK still raises on an answer
+// whose `cap_reached` is true. It names no figure and no plan.
+const CAPPED_MESSAGE = 'This organization\'s quota is used up, so the API answered with the '
+    + 'basics alone, in `result`. It is not a full answer: a field missing from it was never '
+    + 'checked, and its absence is no negative result. Tell the user, rather than answering from the '
+    + 'basics as if they were the whole answer.';
+
 // A capped address in `lookup_ips`, said in place of the SDK's message, which tells of basics the entry
 // leaves out: they would repeat the result schema in this tool's output schema for one error.
-const CAPPED_ENTRY = 'the organization\'s lookups with every field are used, so this address was not '
-    + 'answered in full';
+const CAPPED_ENTRY = 'the organization\'s quota is used, so this address was not answered in full';
 
 // What `lookup_ips` answers in place of a result for an address that failed. It
 // is this package's own shape - the client SDK's classification of the failure,
@@ -512,8 +519,7 @@ function toolError(err: unknown): CallToolResult {
 }
 
 // A capped lookup's error carries the basics the API answered, and what they leave out, so an assistant
-// tells its user the organization's lookups with every field are used rather than reading the basics as
-// the whole answer.
+// tells its user the organization's quota is used up rather than reading the basics as the whole answer.
 function errorBody(err: unknown): Record<string, unknown> {
     const answer = asClientError(err)?.result;
     if (answer === undefined) {
@@ -526,7 +532,8 @@ function errorBody(err: unknown): Record<string, unknown> {
 function errorDetail(err: unknown): Record<string, unknown> {
     const known = asClientError(err);
     if (known !== undefined) {
-        return { kind: known.kind, message: known.message, retryable: known.retryable === true };
+        const message = known.result === undefined ? known.message : CAPPED_MESSAGE;
+        return { kind: known.kind, message: message, retryable: known.retryable === true };
     }
     const rejected = asZodError(err);
     if (rejected !== undefined) {

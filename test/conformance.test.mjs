@@ -72,6 +72,9 @@ function requiredOnly() {
     return Object.fromEntries(REQUIRED.map((m) => [m, bare[m]]));
 }
 
+// No plan's name, a retired one included, in what a model reads.
+const PLAN_NAME = /\b(Free|Starter|Scale|Max|Data|Enterprise)\b/;
+
 test('an answer of the required members alone names every gated member as not covered', async () => {
     const bare = requiredOnly();
     const stub = serving(bare);
@@ -80,6 +83,10 @@ test('an answer of the required members alone names every gated member as not co
     assert.deepEqual(out.structuredContent.coverage.not_included, [...LOOKUP_GATED_MEMBERS]);
     assert.deepEqual(out.structuredContent.coverage.included, REQUIRED);
     assert.match(out.structuredContent.coverage.note, /not a negative result/);
+    // Where the missing fields come from, by link alone: no plan is named outside our own sites.
+    assert.match(out.structuredContent.coverage.note,
+        /a higher paid plan does \(https:\/\/vpndetection\.io\/pricing\)/);
+    assert.doesNotMatch(out.structuredContent.coverage.note, PLAN_NAME);
 });
 
 // Every answer carries is_bogon, and a paid one location and asn beside every class,
@@ -158,15 +165,16 @@ test("a key's full answer reports full coverage and keeps cap_reached", async ()
 });
 
 // The corpus's capped answers: the basics and cap_reached true, which a key past its
-// organization's lookups with every field gets, a free key's day or a paid key's quota or cap.
+// organization's quota gets, a free key's or a paid key's, or past a paid key's overage cap.
 const CAPPED = data.lookup.filter((c) => c.expect?.raises !== undefined);
 
-// What a capped answer may never name: a figure, or the plan behind it.
-const PLAN_OR_FIGURE = /\d|plan|Unlimited|trial|overage|free|paid|quota/i;
+// What a capped answer may never name: a figure, or the plan behind it. "Quota" is the word for
+// the limit on every plan, so it may.
+const PLAN_OR_FIGURE = /\d|plan|Unlimited|trial|overage|free|paid/i;
 
 // A capped answer is a tool error, never a result: an assistant tells its user the
-// organization's lookups with every field are used rather than reading the basics as
-// the whole answer. It still carries those basics, and what they leave out.
+// organization's quota is used up rather than reading the basics as the whole answer.
+// It still carries those basics, and what they leave out.
 test('a capped lookup is a tool error carrying the basics and what they leave out', async () => {
     assert.ok(CAPPED.length >= 2, 'the corpus names its capped answers');
     for (const c of CAPPED) {
@@ -177,14 +185,14 @@ test('a capped lookup is a tool error carrying the basics and what they leave ou
         const { error, result, coverage } = JSON.parse(out.content[0].text);
         assert.equal(error.kind, c.expect.raises.kind, c.name);
         assert.equal(error.retryable, c.expect.raises.retryable, c.name);
-        assert.match(error.message, /lookups with every field are used/, c.name);
+        assert.match(error.message, /quota is used up, so the API answered with the basics alone/, c.name);
         assert.deepEqual(result, c.body, `${c.name}: the basics are the served body, verbatim`);
         for (const held of c.expect.heldAbsent.filter((m) => !m.includes('.'))) {
             assert.ok(coverage.not_included.includes(held), `${c.name}: ${held} is named as not included`);
         }
         assert.ok(coverage.not_included.includes('is_hosting'), c.name);
         assert.ok(!coverage.included.includes('cap_reached') && !coverage.not_included.includes('cap_reached'));
-        assert.match(coverage.note, /lookups with every field are used/, c.name);
+        assert.match(coverage.note, /quota is used up, so this answer has the basics/, c.name);
         assert.match(coverage.note, /not a negative result/, c.name);
         assert.doesNotMatch(`${error.message} ${coverage.note}`, PLAN_OR_FIGURE, c.name);
     }
@@ -229,7 +237,7 @@ test("a capped batch entry is that address's error, and the rest are answered", 
         }
         assert.deepEqual(Object.keys(results[addr]), ['error'], `${addr}: the error alone, no basics`);
         assert.equal(results[addr].error.kind, c.expect.errorKinds[addr]);
-        assert.match(results[addr].error.message, /lookups with every field are used/);
+        assert.match(results[addr].error.message, /quota is used, so this address was not answered in full/);
         assert.doesNotMatch(results[addr].error.message, PLAN_OR_FIGURE);
     }
     const answered = c.expect.keys.filter((a) => !c.expect.errorKeys.includes(a)).map((a) => c.served[a]);
