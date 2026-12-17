@@ -66,7 +66,7 @@ Point it at `https://mcp.vpndetection.io/mcp`. A client that supports MCP author
 
 Requires Node.js 22 or newer.
 
-A free key answers the core answer on its organization's quota: `ip`, `is_vpn`, Tor and relay detection, `is_anycast`, `hostname` (the reverse DNS name), country-level `location` and `asn` with the AS's country and RPKI status. Past the quota, a lookup is refused with `quota_exceeded` until the quota resets. A [paid plan](https://vpndetection.io/pricing), at the volume you need, answers more, and the plan decides which of these: `is_hosting`, `is_cdn`, the five proxy flags and `is_bot` as well, the carrier and satellite flags, the five service flags (SSH, SMTP, web, DNS resolver and BitTorrent), city-level `location`, the AS's `type`, the `company` and the `abuse` contact, whose bot uses the address in `bot`, and the provider, confidence and last-seen detail behind each flag.
+A free key returns the core fields on its organization's quota: `ip`, `is_vpn`, Tor and relay detection, `is_anycast`, `hostname` (the reverse DNS name), country-level `location` and `asn` with the AS's country and RPKI status. Past the quota, a lookup is refused with `quota_exceeded` until the quota resets. A [paid plan](https://vpndetection.io/pricing), at the volume you need, answers more, and the plan decides which of these: `is_hosting`, `is_cdn`, the five proxy flags and `is_bot` as well, the carrier and satellite flags, the five service flags (SSH, SMTP, web, DNS resolver and BitTorrent), city-level `location`, the AS's `type`, the `company` and the `abuse` contact, whose bot uses the address in `bot`, and the provider, confidence and last-seen detail behind each flag.
 
 `VPNDETECTION_BASE_URL` overrides the endpoint if you need to point somewhere else.
 
