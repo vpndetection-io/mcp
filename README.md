@@ -1,9 +1,9 @@
-# [<img src="https://s3.vpndetection.io/vpndetection-public/brand/mark.svg" alt="VPNDetection" height="28"/>](https://vpndetection.io/) VPNDetection MCP Server
+# [<img src="https://s3.vpndetection.io/vpndetection-public/brand/mark.svg" alt="VPNDetection" height="28"/>](https://vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=mcp) VPNDetection MCP Server
 
 [![npm](https://img.shields.io/npm/v/vpndetection-mcp.svg)](https://www.npmjs.com/package/vpndetection-mcp)
 [![license](https://img.shields.io/npm/l/vpndetection-mcp.svg)](LICENSE)
 
-The official [Model Context Protocol](https://modelcontextprotocol.io) server for the [VPNDetection](https://vpndetection.io) API.
+The official [Model Context Protocol](https://modelcontextprotocol.io) server for the [VPNDetection](https://vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=mcp) API.
 
 It gives an AI agent seven read-only tools for anonymity detection: whether an address belongs to a VPN, a residential, datacenter, mobile or public proxy, an ISP proxy, a Tor node, a privacy relay or web gateway, a hosting provider or a CDN; whether a crawler or other bot uses it, and whose; whether it is anycast, or a mobile carrier's or satellite operator's space; whether an SSH, mail or web server or an open DNS resolver answered on it, or a BitTorrent client was seen on it; plus the database catalog and where your organization's license for each one stands.
 
@@ -20,7 +20,7 @@ In claude.ai, the desktop app or Cowork, add VPNDetection from [Claude's connect
 /plugin install vpndetection@vpndetection
 ```
 
-Either way you sign in with your VPNDetection account, and Claude never sees your API key. The steps, the skills and how to disconnect: [docs.vpndetection.io/integrations/claude](https://docs.vpndetection.io/integrations/claude).
+Either way you sign in with your VPNDetection account, and Claude never sees your API key. The steps, the skills and how to disconnect: [docs.vpndetection.io/integrations/claude](https://docs.vpndetection.io/integrations/claude?utm_source=readme&utm_medium=referral&utm_campaign=mcp).
 
 ### In ChatGPT and Codex
 
@@ -32,7 +32,7 @@ codex plugin add vpndetection@vpndetection
 codex mcp login vpndetection
 ```
 
-Either way you sign in with your VPNDetection account, and neither sees your API key. The steps: [docs.vpndetection.io/integrations/chatgpt](https://docs.vpndetection.io/integrations/chatgpt) and [docs.vpndetection.io/integrations/codex](https://docs.vpndetection.io/integrations/codex). On the OpenAI API, the Responses API's `mcp` tool takes the server as its `server_url` and your key as its `authorization`.
+Either way you sign in with your VPNDetection account, and neither sees your API key. The steps: [docs.vpndetection.io/integrations/chatgpt](https://docs.vpndetection.io/integrations/chatgpt?utm_source=readme&utm_medium=referral&utm_campaign=mcp) and [docs.vpndetection.io/integrations/codex](https://docs.vpndetection.io/integrations/codex?utm_source=readme&utm_medium=referral&utm_campaign=mcp). On the OpenAI API, the Responses API's `mcp` tool takes the server as its `server_url` and your key as its `authorization`.
 
 ### In Gemini CLI
 
@@ -42,7 +42,7 @@ Install our extension, which runs the npm package below on your machine:
 gemini extensions install https://github.com/vpndetection-io/mcp
 ```
 
-It asks for your API key and keeps it in your system keychain. A free key from the [console](https://app.vpndetection.io) answers the lookups.
+It asks for your API key and keeps it in your system keychain. A free key from the [console](https://app.vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=mcp) answers the lookups.
 
 ### In any other MCP client
 
@@ -50,7 +50,7 @@ Point it at `https://mcp.vpndetection.io/mcp`. A client that supports MCP author
 
 ### On your own machine
 
-**Start with a free API key**, no card needed: create one in the [console](https://app.vpndetection.io) and put it in your MCP client's config:
+**Start with a free API key**, no card needed: create one in the [console](https://app.vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=mcp) and put it in your MCP client's config:
 
 ```json
 {
@@ -66,7 +66,7 @@ Point it at `https://mcp.vpndetection.io/mcp`. A client that supports MCP author
 
 Requires Node.js 22 or newer.
 
-A free key returns the core fields on its organization's quota: `ip`, `is_vpn`, Tor and relay detection, `is_anycast`, `hostname` (the reverse DNS name), country-level `location` and `asn` with the AS's country and RPKI status. Past the quota, a lookup is refused with `quota_exceeded` until the quota resets. A [paid plan](https://vpndetection.io/pricing), at the volume you need, answers more, and the plan decides which of these: `is_hosting`, `is_cdn`, the five proxy flags and `is_bot` as well, the carrier and satellite flags, the five service flags (SSH, SMTP, web, DNS resolver and BitTorrent), city-level `location`, the AS's `type`, the `company` and the `abuse` contact, whose bot uses the address in `bot`, and the provider, confidence and last-seen detail behind each flag.
+A free key returns the core fields on its organization's quota: `ip`, `is_vpn`, Tor and relay detection, `is_anycast`, `hostname` (the reverse DNS name), country-level `location` and `asn` with the AS's country and RPKI status. Past the quota, a lookup is refused with `quota_exceeded` until the quota resets. A [paid plan](https://vpndetection.io/pricing?utm_source=readme&utm_medium=referral&utm_campaign=mcp), at the volume you need, answers more, and the plan decides which of these: `is_hosting`, `is_cdn`, the five proxy flags and `is_bot` as well, the carrier and satellite flags, the five service flags (SSH, SMTP, web, DNS resolver and BitTorrent), city-level `location`, the AS's `type`, the `company` and the `abuse` contact, whose bot uses the address in `bot`, and the provider, confidence and last-seen detail behind each flag.
 
 `VPNDETECTION_BASE_URL` overrides the endpoint if you need to point somewhere else.
 
@@ -125,7 +125,7 @@ There are official VPNDetection client libraries available for many languages in
 
 VPN Detection API: Accurate anonymity detection identifying VPNs, residential proxies, hosting servers, Tor nodes, CDNs, relays and more.
 
-[<picture><source media="(prefers-color-scheme: dark)" srcset="https://s3.vpndetection.io/vpndetection-public/brand/logo-dark.svg"><img src="https://s3.vpndetection.io/vpndetection-public/brand/logo.svg" alt="VPNDetection" height="40"/></picture>](https://vpndetection.io/)
+[<picture><source media="(prefers-color-scheme: dark)" srcset="https://s3.vpndetection.io/vpndetection-public/brand/logo-dark.svg"><img src="https://s3.vpndetection.io/vpndetection-public/brand/logo.svg" alt="VPNDetection" height="40"/></picture>](https://vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=mcp)
 
 ## License
 
