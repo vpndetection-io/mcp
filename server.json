@@ -3,7 +3,7 @@
   "name": "io.vpndetection/mcp",
   "title": "VPNDetection",
   "description": "VPN, proxy, Tor, hosting and CDN detection for any IP address, from the VPNDetection API.",
-  "websiteUrl": "https://vpndetection.io",
+  "websiteUrl": "https://vpndetection.io/?utm_source=mcp-registry&utm_medium=referral&utm_campaign=listing",
   "repository": {
     "url": "https://github.com/vpndetection-io/mcp",
     "source": "github"
