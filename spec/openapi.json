@@ -9,7 +9,7 @@
       "url": "https://vpndetection.io"
     },
     "termsOfService": "https://vpndetection.io/terms",
-    "version": "2026.12.14.3"
+    "version": "2026.12.22"
   },
   "servers": [
     {
@@ -405,10 +405,10 @@
             }
           },
           "429": {
-            "description": "A rate limit with `Retry-After`, or without it a spent quota: the\nkey's organization has used its quota, or a paid plan's overage cap,\nuntil it resets or the organization turns on overage or raises the\ncap in Billing.\n",
+            "description": "A rate limit with `Retry-After`, or without it a spent allowance:\nthe key's organization has used its quota, or a paid plan's overage\ncap, until it resets or the organization turns on overage or raises\nthe cap in Billing; with no key, the address's lookups for the UTC\nday are used until 00:00 UTC, and a free key answers.\n",
             "headers": {
               "Retry-After": {
-                "description": "Seconds to wait before retrying; absent on a spent quota.",
+                "description": "Seconds to wait before retrying; absent on a spent allowance.",
                 "required": false,
                 "schema": {
                   "type": "integer"
@@ -443,6 +443,12 @@
                     "summary": "A paid key past its organization's quota or overage cap, without Retry-After",
                     "value": {
                       "error": "this organization's quota is used; turn on overage, or raise its cap, in Billing to keep answering: https://app.vpndetection.io/billing/plan"
+                    }
+                  },
+                  "keylessDaySpent": {
+                    "summary": "No key, past its address's lookups for the UTC day, without Retry-After",
+                    "value": {
+                      "error": "lookups without an API key from this address are used up until 00:00 UTC; a free key answers on: https://app.vpndetection.io/auth/signup?utm_source=api&utm_medium=referral&utm_campaign=keyless-limit"
                     }
                   }
                 }
@@ -600,10 +606,10 @@
             }
           },
           "429": {
-            "description": "A rate limit with `Retry-After`, or without it a spent quota: the\nkey's organization has used its quota, or a paid plan's overage cap,\nuntil it resets or the organization turns on overage or raises the\ncap in Billing.\n",
+            "description": "A rate limit with `Retry-After`, or without it a spent allowance:\nthe key's organization has used its quota, or a paid plan's overage\ncap, until it resets or the organization turns on overage or raises\nthe cap in Billing; with no key, the address's lookups for the UTC\nday are used until 00:00 UTC, and a free key answers.\n",
             "headers": {
               "Retry-After": {
-                "description": "Seconds to wait before retrying; absent on a spent quota.",
+                "description": "Seconds to wait before retrying; absent on a spent allowance.",
                 "required": false,
                 "schema": {
                   "type": "integer"
@@ -638,6 +644,12 @@
                     "summary": "A paid key past its organization's quota or overage cap, without Retry-After",
                     "value": {
                       "error": "this organization's quota is used; turn on overage, or raise its cap, in Billing to keep answering: https://app.vpndetection.io/billing/plan"
+                    }
+                  },
+                  "keylessDaySpent": {
+                    "summary": "No key, past its address's lookups for the UTC day, without Retry-After",
+                    "value": {
+                      "error": "lookups without an API key from this address are used up until 00:00 UTC; a free key answers on: https://app.vpndetection.io/auth/signup?utm_source=api&utm_medium=referral&utm_campaign=keyless-limit"
                     }
                   }
                 }
@@ -844,6 +856,18 @@
                       }
                     }
                   },
+                  "keylessDaySpent": {
+                    "summary": "A batch of one with no key, past its address's lookups for the UTC day",
+                    "value": {
+                      "results": {},
+                      "errors": {
+                        "8.8.8.8": {
+                          "status": 429,
+                          "error": "lookups without an API key from this address are used up until 00:00 UTC; a free key answers on: https://app.vpndetection.io/auth/signup?utm_source=api&utm_medium=referral&utm_campaign=keyless-limit"
+                        }
+                      }
+                    }
+                  },
                   "lookupFailed": {
                     "summary": "The VPN dataset could not be consulted, which fails every entry",
                     "value": {
@@ -968,10 +992,10 @@
             }
           },
           "429": {
-            "description": "The rate limit refused the whole call, transient and with\n`Retry-After`; a spent quota refuses each entry in a `200` instead.\n",
+            "description": "The rate limit refused the whole call, transient and with\n`Retry-After`; a spent allowance refuses each entry in a `200` instead.\n",
             "headers": {
               "Retry-After": {
-                "description": "Seconds to wait before retrying the call; absent on a spent quota.",
+                "description": "Seconds to wait before retrying the call; absent on a spent allowance.",
                 "required": false,
                 "schema": {
                   "type": "integer"
@@ -2618,7 +2642,7 @@
         "properties": {
           "provider": {
             "type": "string",
-            "description": "The proxy network's ID, or an empty string where unattributed.",
+            "description": "The proxy network's ID, or an empty string where unattributed, and the likely one below `high` confidence.",
             "example": "brightdata"
           },
           "provider_name": {
@@ -2645,7 +2669,7 @@
               "medium",
               "low"
             ],
-            "description": "How strongly the address is known to be an ISP proxy: `high` where a proxy\nservice is known to sell or run it, `medium` where it runs as a proxy server\nthat no proxy service is confirmed to sell (`provider`, where set, names the\nlikely one), `low` where it shares a leased block with such addresses.\n",
+            "description": "How sure we are that the address is an ISP proxy: `high` where we're sure,\n`medium` where it likely is, and `low` where it may be, on evidence too weak to\nblock it on alone.\n",
             "example": "high"
           }
         }
