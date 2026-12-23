@@ -2,6 +2,13 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.3.4 are described by their release commits.
 
+## 7.1.5 - 2026-12-23
+
+### Fixes
+
+- Require vpndetection 6.2.3: a long address no longer stalls the server ([`a57568d`](https://github.com/vpndetection-io/mcp/commit/a57568d7e46228d19ae3e5221e84cc49617faeb3))
+- Re-pin spec 2026.12.22: a confidence says how sure we are ([`1d1cdf6`](https://github.com/vpndetection-io/mcp/commit/1d1cdf68ad2d419959c38573caf26b9695499155))
+
 ## 7.1.4 - 2026-12-15
 
 ### Fixes
