@@ -170,8 +170,8 @@ importers:
         specifier: ^2.2.0
         version: 2.5.0
       vpndetection:
-        specifier: ^6.1.0
-        version: 6.2.2
+        specifier: ^6.2.3
+        version: 6.2.3
       zod:
         specifier: ^4.1.12
         version: 4.6.7
@@ -678,8 +678,8 @@ packages:
   uri-js@4.4.1:
     resolution: {integrity: sha512-7rKUyy33Q1yc98pQ1DAmLtwX109F7TIfWlW1Ydo8Wl1ii1SeHieeh0HHfPeL2fMXK6z0s8ecKs9frCuLJvndBg==}
 
-  vpndetection@6.2.2:
-    resolution: {integrity: sha512-F0sHGhrQiNY/qslDvfSQLfvRfRJ6WBuLHCDXEM2UbLJAiTnn2bYH8rZRbMBf/MOvI9wzH1fLwTWx6SPAsflEkw==}
+  vpndetection@6.2.3:
+    resolution: {integrity: sha512-0CIPeOCyyE0g6ShUGmK5OxgaKsVNkw5mf2kQjNZzepnb7arB9Zh+3wpMOQTTg0EyLDpnXwHEP+q0LHmihFZKzw==}
     engines: {node: '>=22'}
 
   which@2.0.2:
@@ -1193,7 +1193,7 @@ snapshots:
     dependencies:
       punycode: 2.3.1
 
-  vpndetection@6.2.2:
+  vpndetection@6.2.3:
     dependencies:
       lru-cache: 11.5.3
       p-limit: 6.2.0
