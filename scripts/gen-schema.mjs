@@ -33,14 +33,16 @@ for (const m of markers) {
 }
 
 // A member named for one of the lookup's own query parameters (`user_agent`) answers
-// that parameter, not the plan, and no tool sends one: like a marker, it is in no
-// coverage list.
+// that parameter, not the plan, and is absent when none was sent: like a marker, it is in
+// no coverage list.
 const echoes = queryParams('/{ip}').filter((m) => m in lookup.properties);
 const members = Object.keys(lookup.properties).filter((m) => !markers.includes(m) && !echoes.includes(m));
 
 // The spec's required members (`ip`) are served on every answer, so they can never be
 // part of an absence note.
 const gated = members.filter((m) => !(lookup.required ?? []).includes(m));
+
+const details = detailMembers(lookup, members);
 
 const downloadsLimit = queryParam('/api/v1/database/downloads', 'limit');
 
@@ -53,6 +55,8 @@ ${members.map((m) => `    '${m}',`).join('\n')}
 export const LOOKUP_GATED_MEMBERS: readonly string[] = [
 ${gated.map((m) => `    '${m}',`).join('\n')}
 ];
+
+export const LOOKUP_DETAIL_MEMBERS: Readonly<Record<string, readonly string[]>> = ${ts(details)};
 
 export const SPEC_VERSION = '${spec.info.version}';
 
@@ -181,6 +185,18 @@ function openVocabularies(node) {
         ...open,
         description: open.description === undefined ? said : `${open.description.trimEnd()} ${said}`,
     };
+}
+
+// The members of each object of an answer, so that one a plan leaves out of a populated object
+// (a location's city, a VPN's confidence) is told from the object it was served in. An object's
+// own `required` cannot say which: a detail object requires nothing, since `{}` answers a false
+// flag. It holds only while every other member of a populated object is always there, which the
+// API promises of an address. A deprecated member's absence says nothing a caller should act on.
+function detailMembers(answer, named) {
+    const objects = Object.entries(answer.properties).filter(([m, node]) => named.includes(m)
+        && node.deprecated !== true && node.type === 'object' && node.properties !== undefined);
+    return Object.fromEntries(objects.map(([m, node]) => [m,
+        Object.keys(node.properties).filter((p) => node.properties[p].deprecated !== true)]));
 }
 
 // The bounds the API enforces on one query parameter, read off the spec rather

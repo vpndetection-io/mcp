@@ -96,7 +96,7 @@ curl -s https://mcp.vpndetection.io/mcp \
     -H "Accept: application/json, text/event-stream" \
     -d '{"jsonrpc": "2.0", "id": 1, "method": "tools/call",
          "params": {"name": "lookup_ip", "arguments": {"ip": "162.120.218.42"}}}' |
-    sed -n 's/^data: //p' | jq '.result.structuredContent'
+    jq '.result.structuredContent'
 ```
 
 On a free key, and shortened where you see dots:
@@ -120,13 +120,13 @@ On a free key, and shortened where you see dots:
   },
   "coverage": {
     "included": ["ip", "is_bogon", "is_vpn", "is_relay", "is_tor", "..."],
-    "not_included": ["is_hosting", "is_cdn", "is_bot", "is_resproxy", "..."],
+    "not_included": ["is_hosting", "is_cdn", "is_bot", "is_resproxy", "location.city", "..."],
     "note": "The fields in not_included were not returned, because this API key's plan does not include them; ..."
   }
 }
 ```
 
-`coverage` is why you'd use this server rather than let an agent fetch our API by itself. The API leaves out a field that your plan doesn't answer, and to a model reading bare JSON, a missing `is_hosting` looks a lot like a no. Here the answer lists what wasn't checked, and the note forbids taking it for one. It lists whole fields only, so it won't mention a detail missing inside one, such as the city.
+`coverage` is why you'd use this server rather than let an agent fetch our API by itself. The API leaves out a field that your plan doesn't answer, and to a model reading bare JSON, a missing `is_hosting` looks a lot like a no. Here the answer lists what wasn't checked, and the note forbids taking it for one. When a field came back without one of its details, that's listed too: `location.city` means you got the country but not the city.
 
 ## Seven tools, all of which only read
 
@@ -163,7 +163,7 @@ Change 3 and 4 to suit [what is at stake](https://docs.vpndetection.io/guides?ut
 
 ## Long lists and lost answers
 
-Each address counts against your organization's quota, the same one your sign-up form uses. On the largest plan an answer is about 3 KB of JSON, so a list of a few hundred fills a conversation before it helps anyone. Count them with the command line and ask about the odd ones. A script on the official Python client should stay at about 150 addresses a call, since that client refuses an answer over 1 MB.
+Each address counts against your organization's quota, the same one your sign-up form uses. On the largest plan an answer is about 3 KB of JSON, so a list of a few hundred fills a conversation before it helps anyone. Count them with the command line and ask about the odd ones.
 
 A failed lookup comes back as an error, with `retryable` to say whether another try makes sense:
 

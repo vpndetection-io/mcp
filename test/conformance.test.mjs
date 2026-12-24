@@ -53,8 +53,13 @@ test('every lookup fixture reports exactly the members it did not cover', async 
         // A capped answer is a tool error carrying the same result and coverage in its text.
         const got = c.expect?.raises === undefined ? out.structuredContent : JSON.parse(out.content[0].text);
 
-        const expected = LOOKUP_GATED_MEMBERS.filter((m) => !(m in c.body));
-        assert.deepEqual(got.coverage.not_included, expected, `${c.name}: not_included`);
+        const whole = LOOKUP_GATED_MEMBERS.filter((m) => !(m in c.body));
+        assert.deepEqual(got.coverage.not_included.filter((m) => !m.includes('.')), whole,
+            `${c.name}: not_included`);
+        for (const path of got.coverage.not_included.filter((m) => m.includes('.'))) {
+            const [outer, inner] = path.split('.');
+            assert.ok(outer in c.body && !(inner in c.body[outer]), `${c.name}: ${path} is absent inside ${outer}`);
+        }
         assert.deepEqual(got.result, c.body, `${c.name}: result is the served body, verbatim`);
 
         for (const m of got.coverage.included) {
@@ -94,16 +99,16 @@ test('an answer of the required members alone names every gated member as not co
 // 2026.11.21's is_bot and bot, which the corpus's other max cases predate, so they
 // are added here from the cases that carry them.
 const { is_bogon: SERVED_IS_BOGON } = data.lookup.find((c) => c.name === 'max-full-shape').body;
+const PAID_SATELLITE = data.lookup.find((c) => c.name === 'paid-satellite').body;
 const NEWER_PAID_MEMBERS = (() => {
     const before = data.lookup.find((c) => c.name === 'max-full-shape').body;
-    const now = data.lookup.find((c) => c.name === 'paid-satellite').body;
-    return Object.fromEntries(Object.entries(now)
+    return Object.fromEntries(Object.entries(PAID_SATELLITE)
         .filter(([m]) => !(m in before) && m !== 'location' && m !== 'asn'));
 })();
 
 test('a max answer that found nothing reports full coverage, not absence', async () => {
     const max = data.lookup.find((c) => c.name === 'max-nothing-found');
-    const { location, asn } = data.lookup.find((c) => c.name === 'free-location-asn').body;
+    const { location, asn } = PAID_SATELLITE;
     const body = {
         ...max.body, ...NEWER_PAID_MEMBERS, is_bogon: SERVED_IS_BOGON, location: location, asn: asn,
     };
@@ -142,6 +147,72 @@ test("a free plan's answer names the flags a paid plan adds as not covered", asy
     assert.ok(cov.included.includes('location'));
     assert.ok(cov.not_included.includes('is_hosting'));
     assert.ok(cov.not_included.includes('vpn'));
+    // Served in part: the country and the AS's name, but not the city or the network's type.
+    assert.ok(cov.not_included.includes('location.city'));
+    assert.ok(cov.not_included.includes('asn.type'));
+    assert.ok(!cov.not_included.includes('location.country'));
+    assert.match(cov.note, /a detail of its location, network or VPN is unknown/);
+});
+
+// The plans below the largest answer `vpn` without its confidence. Which object is populated
+// follows the address, so each answer names what its own objects lack.
+function withoutConfidence(body) {
+    const { confidence, ...vpn } = body.vpn;
+    assert.ok(confidence !== undefined, 'the case has a confidence to leave out');
+    return { ...body, vpn: vpn };
+}
+
+const EVERY_FIELD = {
+    ...PAID_SATELLITE, is_vpn: true,
+    vpn: { provider: 'nordvpn', provider_name: 'NordVPN', last_seen: '2026-09-01', confidence: 'high' },
+};
+
+async function batchCovered(answers) {
+    const fetchImpl = async () => new Response(JSON.stringify({ results: answers, errors: {} }), {
+        status: 200, headers: { 'content-type': 'application/json' },
+    });
+    const out = await toolsFor(fetchImpl).get('lookup_ips').handler({ ips: Object.keys(answers) });
+    return out.structuredContent.coverage;
+}
+
+test('a VPN answered without its confidence names it by path, and an empty object names nothing', async () => {
+    const cut = withoutConfidence(EVERY_FIELD);
+    const lookup = async (body) => {
+        const out = await toolsFor(serving(body).fetch).get('lookup_ip').handler({ ip: body.ip });
+        return out.structuredContent.coverage;
+    };
+    const partial = await lookup(cut);
+    assert.deepEqual(partial.not_included, ['vpn.confidence']);
+    assert.ok(partial.included.includes('vpn'));
+    assert.match(partial.note, /not a negative result/);
+
+    const notVpn = await lookup({ ...cut, is_vpn: false, vpn: {} });
+    assert.deepEqual(notVpn.not_included, []);
+    assert.match(notVpn.note, /real negative result/);
+});
+
+test('a batch joins what its answers\' objects lack, whatever each address is', async () => {
+    const cut = withoutConfidence(EVERY_FIELD);
+    const coverage = await batchCovered({
+        '192.0.1.1': { ...cut, is_vpn: false, vpn: {} },
+        '192.0.1.2': cut,
+    });
+    assert.deepEqual(coverage.not_included, ['vpn.confidence']);
+    assert.match(coverage.note, /^The fields in not_included were not returned/, 'one plan, so no mixed batch');
+});
+
+// A client's cache can hold answers from before its key's plan changed.
+test('a batch whose answers differ inside an object, or by it, says so', async () => {
+    const cut = withoutConfidence(EVERY_FIELD);
+    const inside = await batchCovered({ '192.0.1.1': cut, '192.0.1.2': EVERY_FIELD });
+    assert.deepEqual(inside.not_included, ['vpn.confidence']);
+    assert.match(inside.note, /^The answers in this batch do not all carry the same fields/);
+
+    const free = data.lookup.find((c) => c.name === 'free-location-asn').body;
+    const whole = await batchCovered({ '192.0.1.1': cut, '192.0.1.2': free });
+    assert.ok(whole.not_included.includes('vpn') && !whole.not_included.includes('vpn.confidence'),
+        'an object the narrowest answer lacks is named whole, not its member too');
+    assert.match(whole.note, /^The answers in this batch do not all carry the same fields/);
 });
 
 // cap_reached says whether an answer to a key has every field, so it is neither a dataset
@@ -149,9 +220,14 @@ test("a free plan's answer names the flags a paid plan adds as not covered", asy
 test("a key's full answer reports full coverage and keeps cap_reached", async () => {
     const free = data.lookup.find((c) => c.name === 'free-key-full-answer').body;
     const max = data.lookup.find((c) => c.name === 'max-full-shape').body;
-    const { location, asn } = free;
+    // The corpus's case predates the finer location and `provider_name`, which every full answer carries.
+    const { location, asn } = PAID_SATELLITE;
+    const named = (detail) => ({ ...detail, provider_name: '' });
     for (const body of [
-        { ...free, ...NEWER_PAID_MEMBERS, is_bogon: SERVED_IS_BOGON },
+        {
+            ...free, ...NEWER_PAID_MEMBERS, is_bogon: SERVED_IS_BOGON, location: location, asn: asn,
+            vpn: named(free.vpn), hosting: named(free.hosting),
+        },
         { ...max, ...NEWER_PAID_MEMBERS, location: location, asn: asn, cap_reached: false },
     ]) {
         const out = await toolsFor(serving(body).fetch).get('lookup_ip').handler({ ip: body.ip });
@@ -187,7 +263,7 @@ test('a capped lookup is a tool error carrying the basics and what they leave ou
         assert.equal(error.retryable, c.expect.raises.retryable, c.name);
         assert.match(error.message, /quota is used up, so the API answered with the basics alone/, c.name);
         assert.deepEqual(result, c.body, `${c.name}: the basics are the served body, verbatim`);
-        for (const held of c.expect.heldAbsent.filter((m) => !m.includes('.'))) {
+        for (const held of c.expect.heldAbsent) {
             assert.ok(coverage.not_included.includes(held), `${c.name}: ${held} is named as not included`);
         }
         assert.ok(coverage.not_included.includes('is_hosting'), c.name);

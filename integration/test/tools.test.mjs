@@ -84,18 +84,24 @@ for (const rung of RUNGS) {
         try {
             const out = await client.callTool({ name: 'lookup_ip', arguments: { ip: VPN_IP } });
             const { result, coverage } = answerOf(out);
-
-            for (const m of coverage.included) {
-                assert.ok(m in result, `${m} claimed as included but absent from the result`);
-            }
-            for (const m of coverage.not_included) {
-                assert.ok(!(m in result), `${m} claimed as not included but present`);
-            }
-            assert.ok(coverage.note.length > 0);
+            assertCoverageMatches(result, coverage);
         } finally {
             await client.close();
         }
     });
+}
+
+function assertCoverageMatches(result, coverage) {
+    for (const m of coverage.included) {
+        assert.ok(m in result, `${m} claimed as included but absent from the result`);
+    }
+    for (const m of coverage.not_included) {
+        // A member left out of an object that was answered is named by its path.
+        const [outer, inner] = m.split('.');
+        const present = inner === undefined ? outer in result : inner in result[outer];
+        assert.ok(!present, `${m} claimed as not included but present`);
+    }
+    assert.ok(coverage.note.length > 0);
 }
 
 // The relation, not the counts. Pinning "starter leaves 8 members out" turns a

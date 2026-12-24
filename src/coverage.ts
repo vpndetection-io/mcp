@@ -1,6 +1,6 @@
 import type { Result } from 'vpndetection';
 
-import { LOOKUP_GATED_MEMBERS, LOOKUP_MEMBERS } from './schema.gen.js';
+import { LOOKUP_DETAIL_MEMBERS, LOOKUP_GATED_MEMBERS, LOOKUP_MEMBERS } from './schema.gen.js';
 
 /**
  * What a lookup result did and did not cover.
@@ -13,7 +13,7 @@ import { LOOKUP_GATED_MEMBERS, LOOKUP_MEMBERS } from './schema.gen.js';
 export interface Coverage {
     /** Members the API returned, so they were actually checked. */
     included: string[];
-    /** Members this plan does not buy. Absent, not false. */
+    /** Members this plan does not buy, `location.city` naming one inside a served object. Absent, not false. */
     not_included: string[];
     note: string;
 }
@@ -25,7 +25,8 @@ const NOTE_PARTIAL = 'The fields in not_included were not returned, because this
     + `not include them; a higher paid plan does (${PRICING_URL}). Their absence is not a negative `
     + 'result: the address was never checked '
     + 'against those datasets. Do not state or imply that the address is not hosting, a relay, Tor, '
-    + 'a CDN or a proxy on the basis of a field missing from this result.';
+    + 'a CDN or a proxy, or that a detail of its location, network or VPN is unknown, on the basis of '
+    + 'a field missing from this result.';
 
 // The basics a capped lookup's error carries, unreached since the API refuses a spent quota with a 429
 // (2026-12-04) but kept while the SDK raises on one whose `cap_reached` is true. It names no figure or plan.
@@ -44,8 +45,8 @@ const NOTE_BOGON = 'This is a private, reserved or otherwise non-routable addres
 const NOTE_UNKNOWN = 'No served answer was available to derive coverage from, so this batch says '
     + 'nothing about which datasets the plan covers.';
 
-const NOTE_MIXED = 'The answers in this batch do not all carry the same fields, and these lists are the '
-    + 'narrowest answer\'s.';
+const NOTE_MIXED = 'The answers in this batch do not all carry the same fields. These lists are the '
+    + 'narrowest answer\'s, with whatever another answer\'s own objects lack.';
 
 /**
  * The answer in the names the API publishes, which is what a model has read the
@@ -69,15 +70,9 @@ export function wireBody(result: Result): Record<string, unknown> {
  * fact - what it failed to check is.
  */
 export function coverageOf(body: Record<string, unknown>): Coverage {
-    const included = LOOKUP_MEMBERS.filter((m) => m in body);
-    const notIncluded = LOOKUP_GATED_MEMBERS.filter((m) => !(m in body));
-    let note = notIncluded.length === 0 ? NOTE_FULL : NOTE_PARTIAL;
-    if (notIncluded.length > 0 && body['cap_reached'] === true) {
-        note = NOTE_CAPPED;
-    }
-    if (body['is_bogon'] === true) {
-        note = NOTE_BOGON;
-    }
+    const { included, gated, details } = listsOf(body);
+    const notIncluded = [...gated, ...details];
+    const note = body['is_bogon'] === true ? NOTE_BOGON : noteFor(notIncluded, body['cap_reached'] === true);
     return { included: included, not_included: notIncluded, note: note };
 }
 
@@ -90,18 +85,68 @@ export function coverageOf(body: Record<string, unknown>): Coverage {
  * which is what `NOTE_UNKNOWN` says. A capped answer is its address's error, never
  * one of these. Should served answers still differ, reading the widest one would call
  * every field checked, so the narrowest one speaks for the batch and `NOTE_MIXED` says
- * the answers differ.
+ * the answers differ. What an object lacks is joined across the batch instead: only a
+ * VPN's answer can lack `vpn.confidence`, so there two answers of one plan differ.
  */
 export function batchCoverage(bodies: Record<string, unknown>[]): Coverage {
-    const answered = bodies.filter((b) => b['is_bogon'] !== true).map((b) => coverageOf(b));
+    const answered = bodies.filter((b) => b['is_bogon'] !== true).map((b) => ({ body: b, lists: listsOf(b) }));
     if (answered.length === 0) {
         return { included: [], not_included: [], note: NOTE_UNKNOWN };
     }
-    const narrowest = answered.reduce((a, b) => (b.not_included.length > a.not_included.length ? b : a));
-    if (answered.every((c) => c.not_included.length === narrowest.not_included.length)) {
-        return narrowest;
+    const { included, gated } = answered.map((a) => a.lists)
+        .reduce((a, b) => (b.gated.length > a.gated.length ? b : a));
+    // An object the narrowest answer lacks whole is named whole already.
+    const details = [...new Set(answered.flatMap((a) => a.lists.details))]
+        .filter((path) => !gated.includes(outerOf(path)));
+    const notIncluded = [...gated, ...details];
+    const note = noteFor(notIncluded, false);
+    const alike = answered.every((a) => a.lists.gated.length === gated.length
+        && !details.some((path) => serves(a.body, path)));
+    return { included: included, not_included: notIncluded, note: alike ? note : `${NOTE_MIXED} ${note}` };
+}
+
+interface Lists {
+    included: string[];
+    /** The gated members the answer lacks whole. */
+    gated: string[];
+    /** What its populated objects lack, by path. */
+    details: string[];
+}
+
+function listsOf(body: Record<string, unknown>): Lists {
+    return {
+        included: LOOKUP_MEMBERS.filter((m) => m in body),
+        gated: LOOKUP_GATED_MEMBERS.filter((m) => !(m in body)),
+        details: Object.entries(LOOKUP_DETAIL_MEMBERS).flatMap(([outer, inner]) => {
+            // `{}` is a detail object's answer under a false flag, on every plan.
+            if (Object.keys(membersOf(body, outer)).length === 0) {
+                return [];
+            }
+            return inner.map((m) => `${outer}.${m}`).filter((path) => !serves(body, path));
+        }),
+    };
+}
+
+/** Whether an answer carries a member named by path, `location.city` being `city` inside `location`. */
+function serves(body: Record<string, unknown>, path: string): boolean {
+    const outer = outerOf(path);
+    return Object.hasOwn(membersOf(body, outer), path.slice(outer.length + 1));
+}
+
+function membersOf(body: Record<string, unknown>, outer: string): object {
+    const value = body[outer];
+    return value !== null && typeof value === 'object' ? value : {};
+}
+
+function outerOf(path: string): string {
+    return path.slice(0, path.indexOf('.'));
+}
+
+function noteFor(notIncluded: string[], capped: boolean): string {
+    if (notIncluded.length === 0) {
+        return NOTE_FULL;
     }
-    return { ...narrowest, note: `${NOTE_MIXED} ${narrowest.note}` };
+    return capped ? NOTE_CAPPED : NOTE_PARTIAL;
 }
 
 export const COVERAGE_SCHEMA = {
