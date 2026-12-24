@@ -16,7 +16,7 @@ const spec = JSON.parse(readFileSync(resolve(root, 'spec/openapi.json'), 'utf8')
 const schema = (name) => openVocabularies(toJsonSchema(spec, spec.components.schemas[name]));
 
 // How the spec says a list in an answer is closed, in its own words.
-const CLOSED_LIST = /\bnever gains a value\b/;
+const CLOSED_LIST = /\bare all there will be\b/;
 
 const lookup = schema('LookupResponse');
 
@@ -43,6 +43,12 @@ const members = Object.keys(lookup.properties).filter((m) => !markers.includes(m
 const gated = members.filter((m) => !(lookup.required ?? []).includes(m));
 
 const details = detailMembers(lookup, members);
+
+// The one list the spec closes. Reworded there, it would open here with every check still green.
+const entitlement = schema('Entitlement');
+if (!Array.isArray(entitlement.properties.plan.properties.tier.enum)) {
+    throw new Error('the spec closes no plan.tier in the words CLOSED_LIST reads: update it');
+}
 
 const downloadsLimit = queryParam('/api/v1/database/downloads', 'limit');
 
@@ -88,7 +94,7 @@ export const DB_CHECKSUMS_SCHEMA: ObjectSchema = ${ts(schema('DbChecksums'))};
 
 export const DOWNLOAD_SCHEMA: ObjectSchema = ${ts(schema('Download'))};
 
-export const ENTITLEMENT_SCHEMA: ObjectSchema = ${ts(schema('Entitlement'))};
+export const ENTITLEMENT_SCHEMA: ObjectSchema = ${ts(entitlement)};
 `;
 
 writeFileSync(resolve(root, 'src/schema.gen.ts'), out);
@@ -162,7 +168,7 @@ function flattenSingleAllOf(node) {
 
 // A list in an answer is the API's to extend, and an `enum` makes every validating
 // client refuse the whole answer once it does. So a list stays an `enum` only where the
-// spec says it never gains a value (a plan's tier); every other one names today's values
+// spec says its values are all there will be (a plan's tier); every other one names today's values
 // in its description. Runs after the translation, to read a flattened member's own.
 function openVocabularies(node) {
     if (node === null || typeof node !== 'object') {

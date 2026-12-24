@@ -425,7 +425,7 @@ test('an IPv4-mapped address is the IPv4 address it carries, keyed as passed', a
 });
 
 // Each case serves a value no published list holds. Every tool hands it back as served,
-// and its schema admits it, but for a list the spec says never gains a value (a plan's
+// and its schema admits it, but for a list the spec closes (a plan's
 // tier): that value is refused by its `enum` alone. A case's paths are the API answer's,
 // which my_entitlement answers under `entitlement`.
 const VOCABULARY_TOOLS = {
@@ -450,7 +450,7 @@ test('a value the API adds to a list comes back as served, and only a closed lis
             const schema = segs.reduce((n, seg) => (/^\d+$/.test(seg) ? n.items : n.properties[seg]),
                 def.tool.outputSchema);
             if (Array.isArray(schema.enum) && !schema.enum.includes(want)) {
-                assert.match(schema.description, /never gains a value/, `${c.name}: ${path} is closed`);
+                assert.match(schema.description, /are all there will be/, `${c.name}: ${path} is closed`);
                 refused.push(`/${segs.join('/')}`);
             }
         }

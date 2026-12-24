@@ -512,8 +512,9 @@ test('no output schema is free-form unless the spec declares it', () => {
 });
 
 // The API may add a value to a list in an answer, and every SDK hands one back as
-// served, so a tool's schema keeps an `enum` only where the spec says the list never
-// gains a value. Every other list must still reach a model, as prose naming each value.
+// served, so a tool's schema keeps an `enum` only where the spec says its values are
+// all there will be. Every other list must still reach a model, as prose naming each value.
+const CLOSED_LIST = /are all there will be/;
 const GENERATED_FROM = {
     LookupResponse: LOOKUP_RESULT_SCHEMA,
     Database: DATABASE_SCHEMA,
@@ -527,11 +528,13 @@ test("an answer's list stays closed only where the spec says it never grows", ()
     const spec = JSON.parse(readFileSync(new URL('../spec/openapi.json', import.meta.url), 'utf8'));
     const lists = Object.entries(GENERATED_FROM)
         .flatMap(([name, generated]) => specEnums(spec, spec.components.schemas[name], generated, name));
-    assert.ok(lists.some((l) => !/never gains a value/.test(l.spec.description ?? '')),
+    assert.ok(lists.some((l) => !CLOSED_LIST.test(l.spec.description ?? '')),
         'the spec declares no list the API may add to, so this test checks nothing');
+    assert.deepEqual(lists.filter((l) => l.generated.enum !== undefined).map((l) => l.path),
+        ['Entitlement.plan.tier'], 'a plan\'s tier is the one closed list');
 
     for (const { path, spec: declared, generated } of lists) {
-        if (/never gains a value/.test(declared.description ?? '')) {
+        if (CLOSED_LIST.test(declared.description ?? '')) {
             assert.deepEqual(generated.enum, declared.enum, `${path}: the spec closes this list`);
             continue;
         }
