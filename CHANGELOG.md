@@ -2,6 +2,14 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.3.4 are described by their release commits.
 
+## 7.1.6 - 2026-12-24
+
+### Fixes
+
+- Coverage names what a plan leaves out of a field it answers ([`0f7f4e0`](https://github.com/vpndetection-io/mcp/commit/0f7f4e0fbc7fe038efe222b49a3b62941f6cd72a))
+- Require vpndetection 6.3.0: a malformed ID or address is refused at once ([`693dc3d`](https://github.com/vpndetection-io/mcp/commit/693dc3d176b3e8adfe020081653fd41fa5ae9956))
+- Re-pin spec 2026.12.23: plainer descriptions of every field ([`a7d5c6b`](https://github.com/vpndetection-io/mcp/commit/a7d5c6be717369909da46b96dcb23dbcdc6eb236))
+
 ## 7.1.5 - 2026-12-23
 
 ### Fixes
