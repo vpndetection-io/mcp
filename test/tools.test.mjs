@@ -309,7 +309,8 @@ test('a lookup past the quota is a quota_exceeded error with no answer', async (
 // output schema included.
 test('no tool text names an allowance, a period or a lookup without a key', () => {
     for (const { tool } of toolsFor(serving({}))) {
-        const text = JSON.stringify(tool);
+        // `update_freq` is how often a database is built, `daily` its example: no plan's limit.
+        const text = JSON.stringify(tool, (key, value) => (key === 'update_freq' ? undefined : value));
         assert.doesNotMatch(text, /\btrial/i, `${tool.name}: the free plan has no trial`);
         assert.doesNotMatch(text, /allowance|UTC day|\bdaily\b|calendar month|anniversary/i,
             `${tool.name}: a plan's limit is its quota`);
