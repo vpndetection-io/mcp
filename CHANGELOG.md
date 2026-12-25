@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.3.4 are described by their release commits.
 
+## 7.1.7 - 2026-12-25
+
+### Fixes
+
+- Require vpndetection 6.4.0: text that is no IP address is refused, unsent ([`b5c01b0`](https://github.com/vpndetection-io/mcp/commit/b5c01b050e0d3e9ab0206dbdfa3d26576ace1a3c))
+
 ## 7.1.6 - 2026-12-24
 
 ### Fixes
