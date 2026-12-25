@@ -15,7 +15,7 @@ Give your MCP client that address and sign in when it opens the browser. If you 
 
 > 162.120.218.42 wants to open an account with us. What is it, and would you let them in?
 
-It should tell you that this is Google One VPN, a privacy relay whose users don't choose where they appear, and that you can let them in. If it saw the word VPN and turned them away, [give it a rule](#tell-an-agent-what-to-do-with-the-answer).
+It should tell you that this is VPN by Google, a privacy relay whose users don't choose where they appear, and that you can let them in. If it saw the word VPN and turned them away, [give it a rule](#tell-an-agent-what-to-do-with-the-answer).
 
 Some assistants have a shorter way in, and a docs page of their own with what can go wrong.
 
@@ -112,7 +112,7 @@ On a free key, and shortened where you see dots:
     "is_anycast": false,
     "relay": {
       "provider": "google_vpn",
-      "provider_name": "Google One VPN",
+      "provider_name": "VPN by Google",
       "confidence": "high",
       "last_seen": "2026-12-22"
     },
