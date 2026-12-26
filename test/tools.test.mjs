@@ -703,6 +703,29 @@ test('a rejected argument is the model\'s to fix, not an internal failure', asyn
     }
 });
 
+// The client SDK refuses such text too, under its own option's name (`userAgent`, `id`), which no tool takes.
+test('text that is not well-formed is refused under the tool\'s own argument', async () => {
+    let calls = 0;
+    const defs = toolsFor(async () => {
+        calls += 1;
+        return new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } });
+    });
+    const byName = new Map(defs.map((d) => [d.tool.name, d]));
+    const cases = [
+        ['lookup_ip', { ip: '9.9.9.1', user_agent: '\ud800' }, /at user_agent$/m],
+        ['lookup_ips', { ips: ['9.9.9.1'], user_agents: { '9.9.9.1': '\ud800' } }, /at user_agents\["9\.9\.9\.1"\]$/m],
+        ['database_metadata', { dataset_id: '\ud800' }, /at dataset_id$/m],
+        ['database_checksum', { dataset_id: '\ud800', format: 'csvgz' }, /at dataset_id$/m],
+    ];
+    for (const [name, args, where] of cases) {
+        const { error } = JSON.parse((await byName.get(name).handler(args)).content[0].text);
+        assert.equal(error.kind, 'invalid_argument', name);
+        assert.match(error.message, /well-formed Unicode/, name);
+        assert.match(error.message, where, name);
+    }
+    assert.equal(calls, 0, 'refused before any request');
+});
+
 // Every tool publishes `additionalProperties: false` and holds to it: an argument
 // it does not take is refused by name, before any request. A lenient tool dropped
 // a misspelled optional one and answered as if it had never been passed, so
