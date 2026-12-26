@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.3.4 are described by their release commits.
 
+## 7.1.8 - 2026-12-26
+
+### Fixes
+
+- Name the tool's own argument when its text is malformed ([`2c80d4b`](https://github.com/vpndetection-io/mcp/commit/2c80d4bb81a6f70b8212b8d01f4950fba431cf14))
+
 ## 7.1.7 - 2026-12-25
 
 ### Fixes
