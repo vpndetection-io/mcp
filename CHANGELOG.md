@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.3.4 are described by their release commits.
 
+## 7.1.9 - 2026-12-27
+
+### Fixes
+
+- Re-pin spec 2026.12.27: whether a proxy's address or its block matched ([`100cd46`](https://github.com/vpndetection-io/mcp/commit/100cd4664eb9b440f417e5bc3e4cfccafffa7f41))
+
 ## 7.1.8 - 2026-12-26
 
 ### Fixes
