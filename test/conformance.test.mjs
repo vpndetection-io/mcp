@@ -191,6 +191,23 @@ test('a VPN answered without its confidence names it by path, and an empty objec
     assert.match(notVpn.note, /real negative result/);
 });
 
+// One schema declares the three details, while no datacenter proxy's answer says how it matched.
+test('a proxy detail lacks its match by plan for a residential or mobile proxy alone', async () => {
+    const detail = {
+        provider: 'oxylabs', provider_name: 'Oxylabs', first_seen: '2026-12-23', last_seen: '2026-12-26',
+        hits: 4, hits_days_pct: 4, providers_num: 1,
+    };
+    const matched = { match: 'block', ...detail };
+    const notIncluded = async (proxies) => {
+        const stub = serving({ ...EVERY_FIELD, ...proxies });
+        const out = await toolsFor(stub.fetch).get('lookup_ip').handler({ ip: EVERY_FIELD.ip });
+        return out.structuredContent.coverage.not_included;
+    };
+    assert.deepEqual(await notIncluded({ resproxy: matched, mobproxy: matched, dcproxy: detail }), []);
+    assert.deepEqual(await notIncluded({ resproxy: detail, mobproxy: detail, dcproxy: detail }),
+        ['resproxy.match', 'mobproxy.match']);
+});
+
 test('a batch joins what its answers\' objects lack, whatever each address is', async () => {
     const cut = withoutConfidence(EVERY_FIELD);
     const coverage = await batchCovered({

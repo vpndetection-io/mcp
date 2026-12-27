@@ -42,6 +42,20 @@ const members = Object.keys(lookup.properties).filter((m) => !markers.includes(m
 // part of an absence note.
 const gated = members.filter((m) => !(lookup.required ?? []).includes(m));
 
+// Members of a shared detail schema that one of its objects never has, on any plan. How an address
+// matched is said of a residential or mobile proxy alone. Declared under `dcproxy` too, it would be
+// named as what the plan left out of every datacenter proxy's answer. Checked against the spec, as
+// the markers are.
+const neverServed = { dcproxy: ['match'] };
+for (const [outer, inner] of Object.entries(neverServed)) {
+    for (const m of inner) {
+        if (!(m in lookup.properties[outer].properties)) {
+            throw new Error(`the spec declares no ${outer}.${m}: update the neverServed list`);
+        }
+        delete lookup.properties[outer].properties[m];
+    }
+}
+
 const details = detailMembers(lookup, members);
 
 // The one list the spec closes. Reworded there, it would open here with every check still green.
