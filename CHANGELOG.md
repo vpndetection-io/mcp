@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.3.4 are described by their release commits.
 
+## 7.1.10 - 2026-12-28
+
+### Fixes
+
+- Re-pin spec 2026.12.28: drop vpn.method, which no answer carries ([`2546a98`](https://github.com/vpndetection-io/mcp/commit/2546a985316ce51f9158369bf94422b1493e1dc0))
+
 ## 7.1.9 - 2026-12-27
 
 ### Fixes
