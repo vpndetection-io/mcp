@@ -232,8 +232,8 @@ test('a batch whose answers differ inside an object, or by it, says so', async (
     assert.match(whole.note, /^The answers in this batch do not all carry the same fields/);
 });
 
-// cap_reached says whether an answer to a key has every field, so it is neither a dataset
-// covered nor one left out, and the result carries it verbatim.
+// The spec keeps cap_reached for clients that still read it. It says how a key was answered, so where
+// an answer has it, it is neither a dataset covered nor one left out, and the result carries it verbatim.
 test("a key's full answer reports full coverage and keeps cap_reached", async () => {
     const free = data.lookup.find((c) => c.name === 'free-key-full-answer').body;
     const max = data.lookup.find((c) => c.name === 'max-full-shape').body;
@@ -444,8 +444,9 @@ test('an IPv4-mapped address is the IPv4 address it carries, keyed as passed', a
 // Each case serves a value no published list holds. Every tool hands it back as served,
 // and its schema admits it, but for a list the spec closes (a plan's
 // tier): that value is refused by its `enum` alone. A case's paths are the API answer's,
-// which my_entitlement answers under `entitlement`.
+// which my_entitlement answers under `entitlement` and a lookup under `result`.
 const VOCABULARY_TOOLS = {
+    lookup: { name: 'lookup_ip', under: ['result'], args: (target) => ({ ip: target }) },
     myEntitlement: { name: 'my_entitlement', under: ['entitlement'] },
     listDatabases: { name: 'list_databases', under: [] },
     listDownloads: { name: 'list_downloads', under: [] },
@@ -455,9 +456,9 @@ test('a value the API adds to a list comes back as served, and only a closed lis
     const ajv = new Ajv({ strict: false, allErrors: true });
     addFormats(ajv);
     for (const c of data.vocabulary.cases) {
-        const { name, under } = VOCABULARY_TOOLS[c.call];
+        const { name, under, args = () => ({}) } = VOCABULARY_TOOLS[c.call];
         const def = toolsFor(serving(c.answer).fetch).get(name);
-        const out = await def.handler({});
+        const out = await def.handler(args(c.target));
         assert.equal(out.isError, undefined, `${c.name}: ${out.content[0].text}`);
 
         const refused = [];

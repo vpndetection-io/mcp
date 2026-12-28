@@ -171,7 +171,7 @@ importers:
         version: 2.6.0
       vpndetection:
         specifier: ^6.4.0
-        version: 6.4.2
+        version: 6.5.0
       zod:
         specifier: ^4.1.12
         version: 4.6.7
@@ -181,7 +181,7 @@ importers:
         version: 2.6.0
       '@mslmio/eslint-config':
         specifier: ^2.2.1
-        version: 2.7.0(eslint@10.15.0)(typescript@6.0.3)
+        version: 2.8.0(eslint@10.15.0)(typescript@6.0.3)
       '@types/node':
         specifier: ^22.19.0
         version: 22.20.1
@@ -280,8 +280,8 @@ packages:
     resolution: {integrity: sha512-pNAHpwuJ7EhB70XxG3EQOiRSe7/LMA70OaHzK38xnoUaSl/tVxTlqE2OR3fHDcwJsPyS6wNqLMlT4pvWiG7iFg==}
     engines: {node: '>=20'}
 
-  '@mslmio/eslint-config@2.7.0':
-    resolution: {integrity: sha512-n4M33Jr3YChUtc+5CHhcoU80+QSOA1fv2EBo7tOAOQSIIkb7aGyhWr0mDwr9ITWlEEwZzwJ8GbhmJRLxxmqC2A==}
+  '@mslmio/eslint-config@2.8.0':
+    resolution: {integrity: sha512-vXCOaXwreFnNPpif2ipJJOfm6EtHY4JJO5zeLWwQIueGcCKS6xwN2tb82k7pZQau657X1VoKbbSp9MMHg5Hw0g==}
     peerDependencies:
       '@shadcn/lint': ^0.1.0
       eslint: ^9.30.0 || ^10.0.0
@@ -678,8 +678,8 @@ packages:
   uri-js@4.4.1:
     resolution: {integrity: sha512-7rKUyy33Q1yc98pQ1DAmLtwX109F7TIfWlW1Ydo8Wl1ii1SeHieeh0HHfPeL2fMXK6z0s8ecKs9frCuLJvndBg==}
 
-  vpndetection@6.4.2:
-    resolution: {integrity: sha512-nWa9Uzjzy5kVlWX9Y3HeakhSdyAVegjegusWMK7RbLpv4X+2S+04RwX4lFVDK+aYXE6aLKpfD9n4levE9JVLGw==}
+  vpndetection@6.5.0:
+    resolution: {integrity: sha512-KWezar3bFDWcRUICjXbTv3AnEM/LaHpchZAvetWjkQS5awa4kCtNaKVJ7Z5HptM42qKkqP2MUsETg1o+/M1JCg==}
     engines: {node: '>=22'}
 
   which@2.0.2:
@@ -793,7 +793,7 @@ snapshots:
       '@opentelemetry/api': 1.9.1
       zod: 4.6.7
 
-  '@mslmio/eslint-config@2.7.0(eslint@10.15.0)(typescript@6.0.3)':
+  '@mslmio/eslint-config@2.8.0(eslint@10.15.0)(typescript@6.0.3)':
     dependencies:
       '@typescript-eslint/eslint-plugin': 8.73.0(@typescript-eslint/parser@8.73.0(eslint@10.15.0)(typescript@6.0.3))(eslint@10.15.0)(typescript@6.0.3)
       '@typescript-eslint/parser': 8.73.0(eslint@10.15.0)(typescript@6.0.3)
@@ -1193,7 +1193,7 @@ snapshots:
     dependencies:
       punycode: 2.3.1
 
-  vpndetection@6.4.2:
+  vpndetection@6.5.0:
     dependencies:
       lru-cache: 11.5.3
       p-limit: 6.2.0
