@@ -20,11 +20,11 @@ const CLOSED_LIST = /\bare all there will be\b/;
 
 const lookup = schema('LookupResponse');
 
-// Members that mark an answer rather than report on a dataset. `cap_reached` is on
-// every answer to a key, saying whether it has every field, so it is neither something
-// a plan covers nor something whose absence means anything: it stays out of every
-// coverage list. Checked against the spec, so a rename there fails this script rather
-// than quietly turning the marker into a dataset.
+// Members that mark an answer rather than report on a dataset. `cap_reached` said whether
+// an answer to a key had every field, and the spec keeps it, deprecated, though no answer
+// has it now. So it is neither something a plan covers nor something whose absence means
+// anything: it stays out of every coverage list. Checked against the spec, so a rename there
+// fails this script rather than quietly turning the marker into a dataset.
 const markers = ['cap_reached'];
 for (const m of markers) {
     if (!(m in lookup.properties)) {

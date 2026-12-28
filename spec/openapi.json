@@ -2,14 +2,14 @@
   "openapi": "3.0.3",
   "info": {
     "title": "VPNDetection API",
-    "description": "Says what a visitor's IP address hides behind: a VPN, Tor, a proxy, a\nprivacy relay, a server, or nothing. The data behind those answers comes as\nfiles too.\n\nEvery lookup takes an API key. A free key, with no card, answers the VPN, Tor\nand relay flags, the country and the network, on your organization's quota.\nPast the quota a key gets a 429 until it resets, unless a paid plan has\noverage turned on. A paid plan answers more fields, at the quota you pick\n(https://vpndetection.io/pricing).\n\nWhat the free plan answers may go into a commercial product, but may not be\npassed on or used in a competing service (https://vpndetection.io/terms#no-key).\n\nGuides: https://docs.vpndetection.io\nClient libraries: https://github.com/vpndetection-io\n",
+    "description": "Says what a visitor's IP address hides behind: a VPN, Tor, a proxy, a\nprivacy relay, a server, or nothing. The data behind those answers comes as\nfiles too.\n\nUse an API key for your lookups. A free key, with no card, answers the VPN,\nTor and relay flags, the country and the network, on your organization's quota.\nPast the quota a key gets a 429 until it resets, unless a paid plan has\noverage turned on. A paid plan answers more fields, at the quota you pick\n(https://vpndetection.io/pricing).\n\nWhat the free plan answers may go into a commercial product, but may not be\npassed on or used in a competing service (https://vpndetection.io/terms#no-key).\n\nGuides: https://docs.vpndetection.io\nClient libraries: https://github.com/vpndetection-io\n",
     "contact": {
       "name": "VPNDetection Support",
       "email": "support@vpndetection.io",
       "url": "https://vpndetection.io"
     },
     "termsOfService": "https://vpndetection.io/terms",
-    "version": "2026.12.27"
+    "version": "2026.12.28"
   },
   "servers": [
     {
@@ -133,8 +133,7 @@
                         "country": "RO",
                         "rpki_status": "not_found"
                       },
-                      "hostname": "",
-                      "cap_reached": false
+                      "hostname": ""
                     }
                   },
                   "paid": {
@@ -236,8 +235,7 @@
                         "network": "146.70.116.0-146.70.116.255",
                         "validated": false,
                         "unvalidated_since": ""
-                      },
-                      "cap_reached": false
+                      }
                     }
                   },
                   "bogon": {
@@ -329,8 +327,7 @@
                         "network": "",
                         "validated": false,
                         "unvalidated_since": ""
-                      },
-                      "cap_reached": false
+                      }
                     }
                   }
                 }
@@ -543,8 +540,7 @@
                         "country": "RO",
                         "rpki_status": "not_found"
                       },
-                      "hostname": "",
-                      "cap_reached": false
+                      "hostname": ""
                     }
                   }
                 }
@@ -820,8 +816,7 @@
                             "network": "",
                             "validated": false,
                             "unvalidated_since": ""
-                          },
-                          "cap_reached": false
+                          }
                         }
                       },
                       "errors": {
@@ -2466,7 +2461,8 @@
           },
           "cap_reached": {
             "type": "boolean",
-            "description": "Always `false`. A key past its quota gets a `429` and no answer, so there is nothing to test here. The field stays for clients that already read it."
+            "deprecated": true,
+            "description": "No longer returned, since a key past its quota gets a `429` and no answer. It is declared only so that code written for it keeps compiling."
           }
         }
       },
@@ -2571,11 +2567,6 @@
             "type": "string",
             "description": "How sure we are that it is a VPN: `high`, `medium` or `low`. Where a customer refused by mistake costs you more than a VPN let in, refuse on `high` and ask for more on the others. On the `max` tier.",
             "example": "high"
-          },
-          "method": {
-            "type": "string",
-            "deprecated": true,
-            "description": "Never returned, on any plan. It is declared only so that code written for it keeps compiling: read `confidence` in its place."
           }
         }
       },
