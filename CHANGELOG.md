@@ -2,6 +2,17 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.3.4 are described by their release commits.
 
+## 8.0.0 - 2026-12-29
+
+### Breaking changes
+
+- Answer a list short, with detail: "full" for each address's whole result ([`3a568f2`](https://github.com/vpndetection-io/mcp/commit/3a568f222ccb1a64cce3c42c405b6dc4113f7598))
+
+### Features
+
+- Serve the package's skills, and say what the server is for ([`a4d4f95`](https://github.com/vpndetection-io/mcp/commit/a4d4f9505e1708b864a05b1586695f9d83c12bf0))
+- Give a row for every address when asked, and list a forged crawler before a clean address ([`a775296`](https://github.com/vpndetection-io/mcp/commit/a77529654b095466c80bd939907a0705c007ea7d))
+
 ## 7.1.11 - 2026-12-29
 
 ### Fixes
