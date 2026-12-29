@@ -9,7 +9,7 @@
       "url": "https://vpndetection.io"
     },
     "termsOfService": "https://vpndetection.io/terms",
-    "version": "2026.12.28"
+    "version": "2026.12.29"
   },
   "servers": [
     {
@@ -2655,7 +2655,7 @@
         "properties": {
           "provider": {
             "type": "string",
-            "description": "The proxy service's ID. Below `high` confidence it is our best guess, and it is empty when we have none.",
+            "description": "The proxy service's ID. Below `high` confidence it is the likely one, and it is empty when we don't know.",
             "example": "brightdata"
           },
           "provider_name": {
@@ -2682,7 +2682,7 @@
               "medium",
               "low"
             ],
-            "description": "How sure we are that this is an ISP proxy: `high` is sure, and `medium` is likely. `low` is a maybe, too weak to refuse anybody on by itself.",
+            "description": "How sure we are that this is an ISP proxy: `high` is sure, and `medium` is likely. `low` is less sure than that.",
             "example": "high"
           }
         }
