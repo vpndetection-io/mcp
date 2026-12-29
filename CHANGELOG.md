@@ -2,6 +2,16 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.3.4 are described by their release commits.
 
+## 8.1.0 - 2026-12-29
+
+### Features
+
+- A list also counts each address under every kind it is ([`a8bd2af`](https://github.com/vpndetection-io/mcp/commit/a8bd2afdfea123b02106e27f466be03fee332800))
+
+### Fixes
+
+- An ISP proxy's likely operator reads as likely, and counts as one with the sure ones ([`08dbcd8`](https://github.com/vpndetection-io/mcp/commit/08dbcd85bd28cc06687cabfbd7452a44f3a8266e))
+
 ## 8.0.4 - 2026-12-29
 
 ### Fixes
