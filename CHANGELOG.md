@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.3.4 are described by their release commits.
 
+## 8.0.3 - 2026-12-29
+
+### Fixes
+
+- Skills: ask before a list goes past the quota, and say what wasn't checked ([`358541f`](https://github.com/vpndetection-io/mcp/commit/358541f12c176757f5e11b4e56909f648f1700da))
+
 ## 8.0.2 - 2026-12-29
 
 ### Fixes
