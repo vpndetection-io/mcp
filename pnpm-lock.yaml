@@ -170,7 +170,7 @@ importers:
         specifier: ^2.2.0
         version: 2.6.0
       vpndetection:
-        specifier: ^6.4.0
+        specifier: ^6.5.1
         version: 6.5.1
       zod:
         specifier: ^4.1.12

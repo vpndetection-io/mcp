@@ -422,7 +422,9 @@ test('a batch with a failed address validates against the published outputSchema
     const out = await batch.handler({ ips: ['9.9.9.9', 'nope'] });
 
     assert.equal(out.isError, undefined, 'one failed address must not fail the batch');
-    const { results } = out.structuredContent;
+    const { results, coverage } = out.structuredContent;
+    // A cut answer can lose the failed entries, so the note says ahead of them that there are some.
+    assert.match(coverage.note, /^No answer for 1 of the 2 addresses in this batch/);
     assert.equal(results['9.9.9.9'].is_vpn, false, 'the served address carries its result');
     assert.equal(results['nope'].error.kind, 'bad_request', 'the failed address carries its error');
     assert.ok(validate(out.structuredContent), ajv.errorsText(validate.errors));
@@ -814,6 +816,15 @@ test('a blank variable counts as unset, and every value is trimmed', () => {
     assert.deepEqual(
         clientOptions({ VPNDETECTION_API_KEY: ' key-1\n', VPNDETECTION_BASE_URL: ' https://api.test/ ' }),
         { apiKey: 'key-1', baseUrl: 'https://api.test/' });
+});
+
+// The client SDK this package requires refuses one. An older one sent the API key to the host it names.
+test('a base URL whose password names another host is refused, and its text not repeated', () => {
+    for (const url of data.baseUrlLogin.refused) {
+        const options = clientOptions({ VPNDETECTION_API_KEY: 'k', VPNDETECTION_BASE_URL: url });
+        assert.throws(() => new VPNDetection(options),
+            (err) => err.kind === 'bad_request' && !err.message.includes('alice'), url);
+    }
 });
 
 // What reaches the API from the installed entry point, given a padded base URL
