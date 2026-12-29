@@ -2,6 +2,13 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.3.4 are described by their release commits.
 
+## 8.0.1 - 2026-12-29
+
+### Fixes
+
+- review-traffic: say plainly that a low ISP proxy match is the least sure one ([`448d62a`](https://github.com/vpndetection-io/mcp/commit/448d62a7a9b41f3cb324a53c2bd1b25ccbb5f193))
+- Re-pin spec 2026.12.29.2 ([`3950ebb`](https://github.com/vpndetection-io/mcp/commit/3950ebbe23e9576852279f65e3ec49e7b0cf94f3))
+
 ## 8.0.0 - 2026-12-29
 
 ### Breaking changes
