@@ -8,6 +8,8 @@ What each release changed for you, newest first. Each line is a commit's summary
 
 - Write a lookup's coverage note first, where a cut answer keeps it ([`b45da21`](https://github.com/vpndetection-io/mcp/commit/b45da213e492ba6300c30fab1a3fa57f5311c728))
 - Re-pin spec 2026.12.29: what a low-confidence ISP proxy means ([`d9e54ae`](https://github.com/vpndetection-io/mcp/commit/d9e54aeba45164d2edbe50a7837a23d749a3c25a))
+- Say first how many addresses of a batch got no answer ([`62ed1d9`](https://github.com/vpndetection-io/mcp/commit/62ed1d9171d6b507a28d5aa15bc9a787129eb47b))
+- Require vpndetection 6.5.1: a base URL naming another host is refused ([`903a8e0`](https://github.com/vpndetection-io/mcp/commit/903a8e018bd12440260a8d4e1be1a51106927508))
 
 ## 7.1.10 - 2026-12-28
 
