@@ -3,7 +3,7 @@
 [![npm](https://img.shields.io/npm/v/vpndetection-mcp.svg)](https://www.npmjs.com/package/vpndetection-mcp)
 [![license](https://img.shields.io/npm/l/vpndetection-mcp.svg)](LICENSE)
 
-Let an assistant answer whether an IP address is a VPN: a hosted or local MCP server with seven read-only tools for lookups and databases. It's the official [Model Context Protocol](https://modelcontextprotocol.io) server of [VPNDetection](https://vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=mcp).
+Let an assistant answer whether an IP address is a VPN: a hosted or local MCP server with read-only tools for addresses, whole files of them, and databases. It's the official [Model Context Protocol](https://modelcontextprotocol.io) server of [VPNDetection](https://vpndetection.io/?utm_source=readme&utm_medium=referral&utm_campaign=mcp).
 
 ## Getting Started
 
@@ -69,7 +69,7 @@ A client that can't sign in sends a key with each request instead, as the header
 
 ### On your own machine
 
-The same seven tools run from npm, with Node.js 22 or newer:
+Seven of the tools run from npm, with Node.js 22 or newer:
 
 ```json
 {
@@ -128,17 +128,21 @@ On a free key, and shortened where you see dots:
 
 `coverage` is why you'd use this server rather than let an agent fetch our API by itself. The API leaves out a field that your plan doesn't answer, and to a model reading bare JSON, a missing `is_hosting` looks a lot like a no. Here the answer lists what wasn't checked, and the note forbids taking it for one. It comes ahead of the answer, because an assistant may only see the start of a long one. When a field came back without one of its details, that's listed too: `location.city` means you got the country but not the city.
 
-## Seven tools, all of which only read
+## Nine tools, all of which only read
 
 | Tool | Ask it | Worth knowing |
 | --- | --- | --- |
 | `lookup_ip` | what is behind one address | pass the visitor's `user_agent`, and a plan that includes the verdict says whether that crawler is real |
-| `lookup_ips` | the same for a list | takes a paid plan, though a free key gets up to ten addresses, one at a time |
+| `lookup_ips` | which of a list are flagged, and as what | counts first and [a row each](#long-lists-and-lost-answers); takes a paid plan, though a free key gets up to ten addresses, one at a time |
+| `check_file` | the same for a file: a sign-up export, an access log | only on the server we host. The file comes back as a CSV with our columns after yours. Up to 10 MB and 10,000 addresses |
+| `lookup_provider` | how many addresses Mullvad has, and where | only on the server we host, for VPN and relay services |
 | `my_entitlement` | which plan this key is on, and what is left of the quota | `hard_limit` is where lookups stop. When it's null they don't, since overage is on with no cap |
 | `list_databases` | what we publish as files, and which of them you're licensed for | the other database tools take the `id` under `versions` (`tor_ip_v1`), not the `base` |
 | `database_metadata` | a file's columns, sample rows, size and build date | answers for every database, licensed or not |
 | `database_checksum` | the digests of a file, to check a copy you have | needs a license for that database |
 | `list_downloads` | why last night's download failed | newest first, 200 at most, refusals too |
+
+Claude and ChatGPT draw a checked list in the chat, to open, filter by kind and save. We delete a file once it's read, and the result within two days.
 
 It gives an AI agent every flag that its key's plan answers. Some say what a visitor hides behind: a VPN, a Tor node, a residential, datacenter, mobile or public proxy, an ISP proxy, a privacy relay or web gateway. The rest say what else the address is or runs: a hosting provider, a CDN, a crawler or other bot, anycast, a mobile carrier's or satellite operator's network, an SSH, mail or web server, an open DNS resolver or a BitTorrent client. A free key answers VPN, Tor, relay and anycast, and [a paid plan](https://vpndetection.io/pricing?utm_source=readme&utm_medium=referral&utm_campaign=mcp) more of them.
 
@@ -161,9 +165,28 @@ Before you act on an account, look its address up with VPNDetection.
 
 Change 3 and 4 to suit [what is at stake](https://docs.vpndetection.io/guides?utm_source=readme&utm_medium=referral&utm_campaign=mcp). The tools can't refuse anybody, but your agent may be able to. Start with **record** for everybody: let it write down what it would have done, and let it act alone once you've read a week of those notes.
 
+## Skills
+
+Six come with the server, for an assistant that takes skills over MCP: checking addresses, reviewing an export or a log, blocking VPN sign-ups in your app, adding VPNDetection to one, the database files, and analyzing a database. They're the ones in [`skills/`](skills).
+
 ## Long lists and lost answers
 
-Each address counts against your organization's quota, the same one your sign-up form uses. On the largest plan an answer is about 3 KB of JSON, so a list of a few hundred fills a conversation before it helps anyone. Count them with the command line and ask about the odd ones.
+Each address counts against your organization's quota, the same one your sign-up form uses. An answer on the largest plan runs to about 3 KB of JSON, and an assistant gives up on a long page of those, so `lookup_ips` sends totals and a row for each address:
+
+```json
+{
+  "coverage": { "...": "..." },
+  "checked": 60,
+  "flagged": 9,
+  "unanswered": 0,
+  "counts": { "hosting": 5, "vpn": 3, "tor": 1 },
+  "shared": { "ranges": [["146.70.116.0/24", 3]], "...": "..." },
+  "columns": ["ip", "country", "asn", "network", "kinds", "provider", "also"],
+  "rows": [["146.70.116.130", "AT", 9009, "M247 Europe SRL", "vpn+hosting", "Mullvad", ""], "..."]
+}
+```
+
+The rows stop at 250, though the counts don't. For everything we know about a few of them, ask again with `detail: "full"`.
 
 A failed lookup comes back as an error, with `retryable` to say whether another try makes sense:
 
@@ -177,7 +200,7 @@ A failed lookup comes back as an error, with `retryable` to say whether another 
 }
 ```
 
-In `lookup_ips`, an address that failed has its `kind` and `message` in the place of its answer, and the others are answered as usual. `unauthorized` means the key is wrong or revoked or, from a database tool, that it lacks the permission.
+In `lookup_ips`, addresses that failed count as `unanswered`, `errors` groups them by reason, and the others are answered as usual. `unauthorized` means the key is wrong or revoked or, from a database tool, that it lacks the permission.
 
 To end an assistant's access, [disconnect it in the console](https://docs.vpndetection.io/integrations/ai-assistants?utm_source=readme&utm_medium=referral&utm_campaign=mcp#end-its-access). A key you pasted yourself has to be revoked.
 

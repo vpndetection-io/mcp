@@ -43,7 +43,9 @@
         "./package.json": "./package.json"
     },
     "files": [
+        "assets",
         "dist",
+        "skills",
         "README.md",
         "LICENSE"
     ],
@@ -51,7 +53,7 @@
         "node": ">=22"
     },
     "dependencies": {
-        "@modelcontextprotocol/server": "^2.2.0",
+        "@modelcontextprotocol/server": "^2.5.0",
         "vpndetection": "^6.5.1",
         "zod": "^4.1.12"
     },

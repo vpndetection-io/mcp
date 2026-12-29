@@ -167,7 +167,7 @@ importers:
   .:
     dependencies:
       '@modelcontextprotocol/server':
-        specifier: ^2.2.0
+        specifier: ^2.5.0
         version: 2.6.0
       vpndetection:
         specifier: ^6.5.1
