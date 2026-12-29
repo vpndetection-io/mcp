@@ -2,6 +2,12 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.3.4 are described by their release commits.
 
+## 8.0.2 - 2026-12-29
+
+### Fixes
+
+- review-traffic: say how much an ISP proxy weighs, and leave the decision to the reader ([`3a8842b`](https://github.com/vpndetection-io/mcp/commit/3a8842b1c8e606eb72deda7cbde4491ba04bdabb))
+
 ## 8.0.1 - 2026-12-29
 
 ### Fixes
