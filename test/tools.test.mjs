@@ -973,6 +973,29 @@ test('lookup_ip and the README name every family the spec flags', () => {
     }
 });
 
+// An assistant that cuts a long answer shows the model its start, so a note written after the answers is the first
+// thing lost.
+test('each lookup writes its coverage ahead of the answer, the note first', async () => {
+    const paid = data.lookup.find((c) => c.name === 'max-nothing-found').body;
+    const batch = async (input) => {
+        const { ips } = JSON.parse(await input.text());
+        return new Response(JSON.stringify({
+            results: Object.fromEntries(ips.map((ip) => [ip, { ...paid, ip: ip }])), errors: {},
+        }), { status: 200, headers: { 'content-type': 'application/json' } });
+    };
+    for (const [name, args, fetchImpl, order] of [
+        ['lookup_ip', { ip: paid.ip }, serving(paid), ['coverage', 'result']],
+        ['lookup_ip', { ip: '10.0.0.1' }, batch, ['coverage', 'result']],
+        ['lookup_ips', { ips: ['9.9.9.9', '9.9.9.10'] }, batch, ['coverage', 'results']],
+        ['lookup_ips', { ips: ['10.0.0.1'] }, batch, ['coverage', 'results']],
+    ]) {
+        const out = await toolsFor(fetchImpl).find((d) => d.tool.name === name).handler(args);
+        const written = JSON.parse(out.content[0].text);
+        assert.deepEqual(Object.keys(written), order, `${name} ${JSON.stringify(args)}`);
+        assert.equal(Object.keys(written.coverage)[0], 'note', `${name} ${JSON.stringify(args)}`);
+    }
+});
+
 // An absent member reads as a negative finding unless the model is told otherwise,
 // so every tool that answers with a coverage block says to read its note.
 test('every tool that answers with coverage says to read its note', () => {

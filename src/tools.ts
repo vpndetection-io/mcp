@@ -284,7 +284,7 @@ function guard(handler: ToolDef['handler']): ToolDef['handler'] {
 async function lookupIp(ctx: ToolContext, args: Record<string, unknown>): Promise<CallToolResult> {
     const { ip, user_agent } = LOOKUP_INPUT.parse(args);
     const body = wireBody(await ctx.client.lookup(ip, { userAgent: user_agent }));
-    return ok({ result: body, coverage: coverageOf(body) });
+    return ok({ coverage: coverageOf(body), result: body });
 }
 
 async function lookupIps(ctx: ToolContext, args: Record<string, unknown>): Promise<CallToolResult> {
@@ -314,7 +314,7 @@ async function lookupIps(ctx: ToolContext, args: Record<string, unknown>): Promi
         results.push([addr, body]);
         served.push(body);
     }
-    return ok({ results: Object.fromEntries(results), coverage: batchCoverage(served) });
+    return ok({ coverage: batchCoverage(served), results: Object.fromEntries(results) });
 }
 
 /** What an address's error says: a capped one says why it was not answered in full. */
@@ -499,6 +499,9 @@ function databaseTools(ctx: ToolContext): ToolDef[] {
  * summary beside it. The coverage note lives inside the structure, so writing
  * it once puts it in front of both a client that reads `structuredContent` and
  * one that only renders `content`.
+ *
+ * The text keeps the order given, and an assistant cuts a long one and shows the
+ * model its start, so `coverage` goes ahead of the answer, its note first.
  */
 function ok(structured: Record<string, unknown>): CallToolResult {
     return {
@@ -530,7 +533,7 @@ function errorBody(err: unknown): Record<string, unknown> {
         return { error: errorDetail(err) };
     }
     const body = wireBody(answer);
-    return { error: errorDetail(err), result: body, coverage: coverageOf(body) };
+    return { error: errorDetail(err), coverage: coverageOf(body), result: body };
 }
 
 function errorDetail(err: unknown): Record<string, unknown> {

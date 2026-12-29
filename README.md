@@ -103,6 +103,11 @@ On a free key, and shortened where you see dots:
 
 ```json
 {
+  "coverage": {
+    "note": "The fields in not_included were not returned, because this API key's plan does not include them; ...",
+    "included": ["ip", "is_bogon", "is_vpn", "is_relay", "is_tor", "..."],
+    "not_included": ["is_hosting", "is_cdn", "is_bot", "is_resproxy", "location.city", "..."]
+  },
   "result": {
     "ip": "162.120.218.42",
     "is_bogon": false,
@@ -117,16 +122,11 @@ On a free key, and shortened where you see dots:
       "last_seen": "2026-12-22"
     },
     "...": "..."
-  },
-  "coverage": {
-    "included": ["ip", "is_bogon", "is_vpn", "is_relay", "is_tor", "..."],
-    "not_included": ["is_hosting", "is_cdn", "is_bot", "is_resproxy", "location.city", "..."],
-    "note": "The fields in not_included were not returned, because this API key's plan does not include them; ..."
   }
 }
 ```
 
-`coverage` is why you'd use this server rather than let an agent fetch our API by itself. The API leaves out a field that your plan doesn't answer, and to a model reading bare JSON, a missing `is_hosting` looks a lot like a no. Here the answer lists what wasn't checked, and the note forbids taking it for one. When a field came back without one of its details, that's listed too: `location.city` means you got the country but not the city.
+`coverage` is why you'd use this server rather than let an agent fetch our API by itself. The API leaves out a field that your plan doesn't answer, and to a model reading bare JSON, a missing `is_hosting` looks a lot like a no. Here the answer lists what wasn't checked, and the note forbids taking it for one. It comes ahead of the answer, because an assistant may only see the start of a long one. When a field came back without one of its details, that's listed too: `location.city` means you got the country but not the city.
 
 ## Seven tools, all of which only read
 
