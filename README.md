@@ -180,13 +180,14 @@ Each address counts against your organization's quota, the same one your sign-up
   "flagged": 9,
   "unanswered": 0,
   "counts": { "hosting": 5, "vpn": 3, "tor": 1 },
+  "counts_overlapping": { "hosting": 8, "vpn": 3, "tor": 1 },
   "shared": { "ranges": [["146.70.116.0/24", 3]], "...": "..." },
   "columns": ["ip", "country", "asn", "network", "kinds", "provider", "also"],
   "rows": [["146.70.116.130", "AT", 9009, "M247 Europe SRL", "vpn+hosting", "Mullvad", ""], "..."]
 }
 ```
 
-The rows stop at 250, though the counts don't, and `detail: "rows"` lists every one. For everything we know about a few of them, ask again with `detail: "full"`.
+`counts` has each address once, under its most telling kind. A VPN is usually on a hosting network too, and `counts_overlapping` has it under both. The rows stop at 250, though the counts don't, and `detail: "rows"` lists every one. For everything we know about a few of them, ask again with `detail: "full"`.
 
 A failed lookup comes back as an error, with `retryable` to say whether another try makes sense:
 
