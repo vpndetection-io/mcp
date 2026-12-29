@@ -110,7 +110,7 @@ test('lookup_ips takes any number of addresses, one POST /batch per 1000', async
 
     const routable = Array.from({ length: 2500 }, (_, i) => `9.9.${(i >> 8) & 255}.${i & 255}`);
     const bogons = Array.from({ length: 100 }, (_, i) => `10.0.0.${i}`);
-    const out = await batch.handler({ ips: [...routable, ...bogons] });
+    const out = await batch.handler({ ips: [...routable, ...bogons], detail: 'full' });
 
     assert.equal(out.isError, undefined, 'a long list must be answered, not refused');
     assert.deepEqual(posts.map((p) => `${p.method} ${p.path}`), Array(3).fill('POST /batch'));
@@ -122,6 +122,25 @@ test('lookup_ips takes any number of addresses, one POST /batch per 1000', async
     assert.equal(Object.keys(results).length, 2600, 'one entry per address');
     assert.ok(routable.every((ip) => results[ip].is_vpn === false), 'a served answer per address');
     assert.ok(bogons.every((ip) => results[ip].is_bogon === true), 'a local answer per bogon');
+});
+
+// The hosted server keeps each list for the view that draws it, and names the kept one in the answer.
+test('a transport that keeps lists is handed each one whole, and what it says joins the answer', async () => {
+    const handed = [];
+    const [many] = createTools({
+        client: new VPNDetection({ apiKey: 'k', cache: false, fetch: serving({}) }),
+        keepList: async (list, call) => {
+            handed.push([list.addresses, list.answered.length, list.failed.length, call.params.name]);
+            return { list: 'kept-1' };
+        },
+    }).filter((d) => d.tool.name === 'lookup_ips');
+    const call = { params: { name: 'lookup_ips' }, ctx: undefined };
+    for (const detail of ['short', 'full']) {
+        const { structuredContent } = await many.handler({ ips: ['10.0.0.1', '10.0.0.2'], detail: detail }, call);
+        assert.equal(structuredContent.list, 'kept-1', detail);
+        assert.equal(structuredContent.checked, 2, detail);
+    }
+    assert.deepEqual(handed, Array(2).fill([['10.0.0.1', '10.0.0.2'], 2, 0, 'lookup_ips']));
 });
 
 test('an upstream failure becomes a tool execution error, not a throw', async () => {
@@ -216,7 +235,7 @@ test('every member a bogon answer carries is declared, in both lookup tools', as
 
     const single = (await one.handler({ ip: '10.0.0.1' })).structuredContent.result;
     assert.deepEqual(undeclared(single, one.tool.outputSchema.properties.result), []);
-    const entry = (await many.handler({ ips: ['10.0.0.1'] })).structuredContent.results['10.0.0.1'];
+    const entry = (await many.handler({ ips: ['10.0.0.1'], detail: 'full' })).structuredContent.results['10.0.0.1'];
     const entrySchema = many.tool.outputSchema.properties.results.additionalProperties.anyOf[0];
     assert.deepEqual(undeclared(entry, entrySchema), []);
 });
@@ -253,7 +272,7 @@ test("a free-plan key's short list is looked up one address at a time", async ()
     const batch = toolsFor(freeKeyServer(calls)).find((d) => d.tool.name === 'lookup_ips');
     const ips = ['9.9.9.1', '9.9.9.2', '10.0.0.1'];
 
-    const out = await batch.handler({ ips: ips });
+    const out = await batch.handler({ ips: ips, detail: 'full' });
 
     assert.equal(out.isError, undefined);
     const { results } = out.structuredContent;
@@ -271,7 +290,7 @@ test("a free-plan key's long list keeps the refusal, and says what to pass inste
     const batch = toolsFor(freeKeyServer(calls)).find((d) => d.tool.name === 'lookup_ips');
     const ips = Array.from({ length: 11 }, (_, i) => `9.9.9.${i + 1}`);
 
-    const out = await batch.handler({ ips: ips });
+    const out = await batch.handler({ ips: ips, detail: 'full' });
 
     const { results } = out.structuredContent;
     for (const ip of ips) {
@@ -296,7 +315,7 @@ test('a lookup past the quota is a quota_exceeded error with no answer', async (
     addFormats(ajv);
     const batch = toolsFor(freeKeyServer([], ['9.9.9.2'])).find((d) => d.tool.name === 'lookup_ips');
     const validate = ajv.compile(batch.tool.outputSchema);
-    const many = await batch.handler({ ips: ['9.9.9.1', '9.9.9.2'] });
+    const many = await batch.handler({ ips: ['9.9.9.1', '9.9.9.2'], detail: 'full' });
     assert.equal(many.isError, undefined, 'one refused address must not fail the batch');
     const { results } = many.structuredContent;
     assert.equal(results['9.9.9.1'].ip, '9.9.9.1');
@@ -372,6 +391,7 @@ test("lookup_ips sends each address's agent with the batch", async () => {
 
     const out = await batch.handler({
         ips: ['66.249.66.1', '9.9.9.9'], user_agents: { '66.249.66.1': GOOGLEBOT },
+        detail: 'full',
     });
 
     assert.deepEqual(sent, [{ '66.249.66.1': GOOGLEBOT }]);
@@ -419,7 +439,7 @@ test('a batch with a failed address validates against the published outputSchema
     const batch = toolsFor(batchServer).find((d) => d.tool.name === 'lookup_ips');
     const validate = ajv.compile(batch.tool.outputSchema);
 
-    const out = await batch.handler({ ips: ['9.9.9.9', 'nope'] });
+    const out = await batch.handler({ ips: ['9.9.9.9', 'nope'], detail: 'full' });
 
     assert.equal(out.isError, undefined, 'one failed address must not fail the batch');
     const { results, coverage } = out.structuredContent;
@@ -439,7 +459,7 @@ test('lookup_ips answers every address it was given, __proto__ included', async 
         { status: 200, headers: { 'content-type': 'application/json' } });
     const batch = toolsFor(batchServer).find((d) => d.tool.name === 'lookup_ips');
 
-    const out = await batch.handler({ ips: ['9.9.9.9', '__proto__'] });
+    const out = await batch.handler({ ips: ['9.9.9.9', '__proto__'], detail: 'full' });
 
     const { results } = out.structuredContent;
     assert.deepEqual(Object.keys(results), ['9.9.9.9', '__proto__']);
@@ -583,7 +603,7 @@ test('each database tool answers at the documented depth', async () => {
     const sums = { md5: 'm', sha1: 's1', sha256: 's256', sha512: 's512' };
 
     const listed = await toolsFor(serving(NULL_CATALOG))
-        .find((d) => d.tool.name === 'list_databases').handler({});
+        .find((d) => d.tool.name === 'list_databases').handler({ detail: 'full' });
     assert.deepEqual(listed.structuredContent, NULL_CATALOG,
         'the listing is returned as served, under `databases`');
 
@@ -997,8 +1017,10 @@ test('each lookup writes its coverage ahead of the answer, the note first', asyn
     for (const [name, args, fetchImpl, order] of [
         ['lookup_ip', { ip: paid.ip }, serving(paid), ['coverage', 'result']],
         ['lookup_ip', { ip: '10.0.0.1' }, batch, ['coverage', 'result']],
-        ['lookup_ips', { ips: ['9.9.9.9', '9.9.9.10'] }, batch, ['coverage', 'results']],
-        ['lookup_ips', { ips: ['10.0.0.1'] }, batch, ['coverage', 'results']],
+        ['lookup_ips', { ips: ['9.9.9.9', '9.9.9.10'] }, batch,
+            ['coverage', 'checked', 'flagged', 'unanswered', 'counts', 'shared', 'columns', 'rows']],
+        ['lookup_ips', { ips: ['10.0.0.1'], detail: 'full' }, batch,
+            ['coverage', 'checked', 'flagged', 'unanswered', 'counts', 'results']],
     ]) {
         const out = await toolsFor(fetchImpl).find((d) => d.tool.name === name).handler(args);
         const written = JSON.parse(out.content[0].text);

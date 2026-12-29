@@ -129,6 +129,23 @@ test('a higher tier never covers less than the tier below it', async () => {
     }
 });
 
+// Whatever a rung's plan answers of a list, each address is accounted for once: a row, or an unanswered one.
+test('a list is answered with a row or a reason for every address', async () => {
+    for (const rung of observableRungs()) {
+        const client = await connect(rung);
+        try {
+            const ips = [VPN_IP, '9.9.9.9', '10.0.0.1'];
+            const out = await client.callTool({ name: 'lookup_ips', arguments: { ips: ips } });
+            const { checked, flagged, unanswered, counts, rows } = out.structuredContent;
+            assert.equal(checked + unanswered, ips.length, rung.tier);
+            assert.equal(rows.length, checked, rung.tier);
+            assert.equal(Object.values(counts).reduce((a, b) => a + b, 0), flagged, rung.tier);
+        } finally {
+            await client.close();
+        }
+    }
+});
+
 test('a bogon is answered locally at every tier', async () => {
     const client = await connect(UNAUTH_RUNG);
     try {

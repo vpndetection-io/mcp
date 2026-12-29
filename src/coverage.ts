@@ -88,17 +88,16 @@ export function coverageOf(body: Record<string, unknown>): Coverage {
  * the answers differ. What an object lacks is joined across the batch instead: only a
  * VPN's answer can lack `vpn.confidence`, so there two answers of one plan differ.
  *
- * `failed` counts the addresses answered with an error. The note opens with it, since
- * a long batch can be cut before their entries, and "every field was checked" would
- * then stand for addresses that never were.
+ * `failed` counts the addresses answered with an error. The note opens with it, or
+ * "every field was checked" would stand for addresses that never were.
  */
 export function batchCoverage(bodies: Record<string, unknown>[], failed = 0): Coverage {
     const coverage = servedCoverage(bodies);
     if (failed === 0) {
         return coverage;
     }
-    const unanswered = `No answer for ${failed} of the ${bodies.length + failed} addresses in this batch, each an `
-        + 'error in results. Nothing was checked for them, and what follows is about the others.';
+    const unanswered = `No answer for ${failed} of the ${bodies.length + failed} addresses in this batch. Nothing was `
+        + 'checked for them, and what follows is about the others.';
     return { ...coverage, note: `${unanswered} ${coverage.note}` };
 }
 

@@ -171,7 +171,7 @@ async function batchCovered(answers) {
     const fetchImpl = async () => new Response(JSON.stringify({ results: answers, errors: {} }), {
         status: 200, headers: { 'content-type': 'application/json' },
     });
-    const out = await toolsFor(fetchImpl).get('lookup_ips').handler({ ips: Object.keys(answers) });
+    const out = await toolsFor(fetchImpl).get('lookup_ips').handler({ ips: Object.keys(answers), detail: 'full' });
     return out.structuredContent.coverage;
 }
 
@@ -305,7 +305,7 @@ test('a capped answer from the cache is a tool error each time', async () => {
         assert.equal(out.isError, true, `call ${i + 1}`);
         assert.equal(JSON.parse(out.content[0].text).error.kind, c.expect.errorKinds[addr]);
     }
-    const out = await tools.get('lookup_ips').handler({ ips: c.input });
+    const out = await tools.get('lookup_ips').handler({ ips: c.input, detail: 'full' });
     assert.equal(out.structuredContent.results[addr].error.kind, c.expect.errorKinds[addr]);
     assert.equal(stub.state.calls, c.expect.httpRequests);
 });
@@ -318,7 +318,7 @@ test("a capped batch entry is that address's error, and the rest are answered", 
     const fetchImpl = async () => new Response(JSON.stringify({ results: c.served, errors: {} }), {
         status: 200, headers: { 'content-type': 'application/json' },
     });
-    const out = await toolsFor(fetchImpl).get('lookup_ips').handler({ ips: c.input });
+    const out = await toolsFor(fetchImpl).get('lookup_ips').handler({ ips: c.input, detail: 'full' });
     const { results, coverage } = out.structuredContent;
 
     assert.equal(out.isError, undefined);
@@ -357,7 +357,7 @@ test('a free-plan batch whose day runs out part way makes the rest errors', asyn
             status: 200, headers: { 'content-type': 'application/json' },
         });
     };
-    const out = await toolsFor(fetchImpl).get('lookup_ips').handler({ ips: Object.keys(answers) });
+    const out = await toolsFor(fetchImpl).get('lookup_ips').handler({ ips: Object.keys(answers), detail: 'full' });
     const { results, coverage } = out.structuredContent;
 
     assert.deepEqual(results['1.1.1.1'], answers['1.1.1.1']);
@@ -435,7 +435,7 @@ test('an IPv4-mapped address is the IPv4 address it carries, keyed as passed', a
     }
 
     const ips = data.ipv4Mapped.map((c) => c.ip);
-    const out = await tools.get('lookup_ips').handler({ ips: ips });
+    const out = await tools.get('lookup_ips').handler({ ips: ips, detail: 'full' });
     assert.deepEqual(Object.keys(out.structuredContent.results), ips);
     for (const c of data.ipv4Mapped) {
         assert.equal(out.structuredContent.results[c.ip].ip, c.carries, c.ip);
@@ -449,7 +449,7 @@ test('an IPv4-mapped address is the IPv4 address it carries, keyed as passed', a
 const VOCABULARY_TOOLS = {
     lookup: { name: 'lookup_ip', under: ['result'], args: (target) => ({ ip: target }) },
     myEntitlement: { name: 'my_entitlement', under: ['entitlement'] },
-    listDatabases: { name: 'list_databases', under: [] },
+    listDatabases: { name: 'list_databases', under: [], args: () => ({ detail: 'full' }) },
     listDownloads: { name: 'list_downloads', under: [] },
 };
 
@@ -488,7 +488,7 @@ test('batch coverage comes from a served answer, never from a bogon', async () =
     const bare = requiredOnly();
     const stub = serving(bare);
     const out = await toolsFor(stub.fetch).get('lookup_ips')
-        .handler({ ips: ['10.0.0.1', bare.ip] });
+        .handler({ ips: ['10.0.0.1', bare.ip], detail: 'full' });
 
     assert.deepEqual(out.structuredContent.coverage.not_included, [...LOOKUP_GATED_MEMBERS],
         'the bogon full shape must not be read as full plan coverage');

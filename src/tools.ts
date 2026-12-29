@@ -1,12 +1,17 @@
 import { z } from 'zod';
 
-import type { CallToolResult, Server, Tool } from '@modelcontextprotocol/server';
+import type { CallToolRequest, CallToolResult, Server, ServerContext, Tool } from '@modelcontextprotocol/server';
 import type { DatabaseFormat, Result, VPNDetection } from 'vpndetection';
 
 import { ProtocolError, ProtocolErrorCode } from '@modelcontextprotocol/server';
 import { DATABASE_FORMATS } from 'vpndetection';
 
+import type { Coverage } from './coverage.js';
+import type { FailedAddress } from './list.js';
+import type { ObjectSchema } from './schema.gen.js';
+
 import { batchCoverage, COVERAGE_SCHEMA, coverageOf, wireBody } from './coverage.js';
+import { LIST_ROWS_SHOWN, rowOf, SHORT_LIST_PROPERTIES, SHORT_LIST_REQUIRED, shortList } from './list.js';
 import {
     DATABASE_METADATA_SCHEMA, DATABASE_SCHEMA, DB_CHECKSUMS_SCHEMA, DOWNLOAD_SCHEMA, DOWNLOADS_LIMIT,
     DOWNLOADS_LIMIT_DEFAULT, DOWNLOADS_LIMIT_MIN, ENTITLEMENT_SCHEMA, LOOKUP_RESULT_SCHEMA,
@@ -49,6 +54,9 @@ const AGENT_VERDICT = 'The answer\'s `user_agent` then names the agent and says 
     + 'address bears it out, so a crawler forging its agent reads `spoofed`. An answer without '
     + '`user_agent` did not check the agent, which is no verdict either way.';
 
+// Short unless asked, since a client cuts or files away a long answer before the model reads it.
+const DETAIL = z.enum(['short', 'full']).default('short');
+
 const LOOKUP_INPUT = z.strictObject({
     ip: z.string().describe('The IPv4 or IPv6 address to classify.'),
     user_agent: WELL_FORMED.optional().describe(
@@ -67,6 +75,8 @@ const LOOKUP_BATCH_INPUT = z.strictObject({
     user_agents: z.record(z.string(), WELL_FORMED).optional().describe(
         'Each address\'s `User-Agent`, keyed by the address as `ips` spells it. An address left '
         + `out sends none. ${AGENT_VERDICT}`),
+    detail: DETAIL.describe('`short` answers a row an address, beside the totals. `full` answers each address\'s '
+        + 'whole result instead, about 2,500 characters apiece, so ask it for the few you need more of.'),
 }).superRefine(({ ips, user_agents }, ctx) => {
     const listed = new Set(ips);
     for (const addr of Object.keys(user_agents ?? {})) {
@@ -85,7 +95,12 @@ const LOOKUP_BATCH_INPUT = z.strictObject({
 // instead, which a free-plan key may do; past it every address keeps the refusal,
 // since a caller with that long a list wants a paid plan rather than as many
 // single lookups.
-const FREE_SINGLE_LOOKUPS = 10;
+export const FREE_SINGLE_LOOKUPS = 10;
+
+const DATABASES_INPUT = z.strictObject({
+    detail: DETAIL.describe('`short` leaves out each family\'s summary, formats, sizes and samples, and any '
+        + 'license date it has none of. `full` answers all of it.'),
+});
 
 const METADATA_INPUT = z.strictObject({
     dataset_id: WELL_FORMED.describe(VERSIONED_ID),
@@ -146,11 +161,22 @@ export interface ToolContext {
      * mean re-validating the key here against a policy the download API owns.
      */
     database?: boolean;
+    /**
+     * Handed each list `lookup_ips` checked, for a transport that keeps one to draw. What it answers joins the
+     * tool's own answer.
+     */
+    keepList?: (list: CheckedList, call?: ToolCall) => Promise<Record<string, unknown>>;
+}
+
+/** The request a tool was called with, for a transport whose own tools need more of it than the arguments. */
+export interface ToolCall {
+    params: CallToolRequest['params'];
+    ctx: ServerContext;
 }
 
 export interface ToolDef {
     tool: Tool;
-    handler: (args: Record<string, unknown>) => Promise<CallToolResult>;
+    handler: (args: Record<string, unknown>, call?: ToolCall) => Promise<CallToolResult>;
 }
 
 /**
@@ -180,9 +206,9 @@ export function createTools(ctx: ToolContext): ToolDef[] {
                     + 'not in the result.',
                 inputSchema: jsonSchema(LOOKUP_INPUT),
                 outputSchema: objectSchema({
-                    result: LOOKUP_RESULT_SCHEMA,
                     coverage: COVERAGE_SCHEMA,
-                }, ['result', 'coverage']),
+                    result: LOOKUP_RESULT_SCHEMA,
+                }, ['coverage', 'result']),
                 annotations: {
                     readOnlyHint: true,
                     destructiveHint: false,
@@ -196,28 +222,33 @@ export function createTools(ctx: ToolContext): ToolDef[] {
             tool: {
                 name: 'lookup_ips',
                 title: 'Look up several IP addresses',
-                description: 'Classify a list of addresses in one call, returning a map keyed by '
-                    + 'address so duplicates collapse and the order you passed them stops mattering. '
-                    + 'Pass the whole list rather than splitting it yourself: a long one is batched '
-                    + 'for you. Prefer this over repeated `lookup_ip` calls when you already have '
-                    + 'the list, for example when triaging a log file. To check the agents such a log '
+                description: 'Classify a list of addresses in one call and get it back short: how many were '
+                    + 'checked and flagged, a count for each kind found (a VPN, a residential proxy, Tor, '
+                    + 'hosting and the rest), what the flagged ones share, such as a range or a network, and a '
+                    + 'row for each address, flagged ones first. Pass the whole list rather than splitting it '
+                    + `yourself: a long one is batched for you. Past ${LIST_ROWS_SHOWN} addresses the rows are cut, never the `
+                    + 'counts, and `left_out` says how many. For the whole result of a few of them, call again '
+                    + 'with those and `detail: "full"`. Prefer this over repeated `lookup_ip` calls when you '
+                    + 'already have the list, for example when triaging a log file. To check the agents such a log '
                     + 'claims, pass `user_agents`, one `User-Agent` per address, and each answer says '
                     + 'whether its address bears its agent out. A batch needs a key on a '
                     + 'paid plan: with a key on the free plan, a list of up to '
                     + `${FREE_SINGLE_LOOKUPS} addresses is looked up one address at a time instead, `
-                    + 'and a longer one comes back refused. An address that fails carries its error '
-                    + 'in place of a result rather than failing the batch. '
+                    + 'and a longer one comes back refused. An address that fails is counted in `unanswered` '
+                    + 'and explained in `errors` rather than failing the list. '
                     + 'Always read `coverage.note` before concluding anything from a field that is '
                     + 'not in the result.',
                 inputSchema: jsonSchema(LOOKUP_BATCH_INPUT),
                 outputSchema: objectSchema({
+                    coverage: COVERAGE_SCHEMA,
+                    ...SHORT_LIST_PROPERTIES,
                     results: {
                         type: 'object',
-                        description: 'Keyed by address. A value is either a result or an error.',
+                        description: 'Only with `detail: "full"`, in place of the rows. Keyed by address. A value '
+                            + 'is either a result or an error.',
                         additionalProperties: { anyOf: [LOOKUP_RESULT_SCHEMA, ENTRY_ERROR_SCHEMA] },
                     },
-                    coverage: COVERAGE_SCHEMA,
-                }, ['results', 'coverage']),
+                }, ['coverage', ...SHORT_LIST_REQUIRED]),
                 annotations: {
                     readOnlyHint: true,
                     destructiveHint: false,
@@ -225,7 +256,7 @@ export function createTools(ctx: ToolContext): ToolDef[] {
                     openWorldHint: true,
                 },
             },
-            handler: (args) => lookupIps(ctx, args),
+            handler: (args, call) => lookupIps(ctx, args, call),
         },
     ];
 
@@ -259,7 +290,7 @@ export function registerTools(server: Server, defs: ToolDef[]): void {
         return { tools: defs.map((d) => d.tool) };
     });
 
-    server.setRequestHandler('tools/call', async (req) => {
+    server.setRequestHandler('tools/call', async (req, ctx) => {
         const def = byName.get(req.params.name);
         if (def === undefined) {
             // The caller's mistake, as the MCP spec and the SDK's own McpServer
@@ -267,14 +298,14 @@ export function registerTools(server: Server, defs: ToolDef[]): void {
             // server broke", for a model that only guessed a tool name.
             throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Unknown tool: ${req.params.name}`);
         }
-        return await def.handler(req.params.arguments ?? {});
+        return await def.handler(req.params.arguments ?? {}, { params: req.params, ctx: ctx });
     });
 }
 
 function guard(handler: ToolDef['handler']): ToolDef['handler'] {
-    return async (args) => {
+    return async (args, call) => {
         try {
-            return await handler(args);
+            return await handler(args, call);
         } catch (err) {
             return toolError(err);
         }
@@ -287,34 +318,75 @@ async function lookupIp(ctx: ToolContext, args: Record<string, unknown>): Promis
     return ok({ coverage: coverageOf(body), result: body });
 }
 
-async function lookupIps(ctx: ToolContext, args: Record<string, unknown>): Promise<CallToolResult> {
-    const { ips, user_agents } = LOOKUP_BATCH_INPUT.parse(args);
-    const agents = new Map(Object.entries(user_agents ?? {}));
+async function lookupIps(
+    ctx: ToolContext, args: Record<string, unknown>, call: ToolCall | undefined,
+): Promise<CallToolResult> {
+    const { ips, user_agents, detail } = LOOKUP_BATCH_INPUT.parse(args);
+    const list = await checkList(ctx.client, ips, new Map(Object.entries(user_agents ?? {})));
+    const answer = detail === 'full' ? fullList(list) : {
+        coverage: list.coverage,
+        ...shortList(list.answered.map((a) => ({ row: rowOf(a.address, a.body) })), list.failed),
+    };
+    return ok({ ...answer, ...await ctx.keepList?.(list, call) });
+}
 
-    const answers: Map<string, unknown> = await ctx.client.lookupBatch(ips, { userAgents: agents });
+/** A list's addresses, each with the answer the API served or why there is none, and what the plan left out. */
+export interface CheckedList {
+    /** Every address once, as passed and in that order. */
+    addresses: string[];
+    answered: { address: string; body: Record<string, unknown> }[];
+    failed: FailedAddress[];
+    coverage: Coverage;
+}
+
+/**
+ * Looks a list up as `lookup_ips` does, for a transport that makes a tool of its own out of one. Rejects
+ * only on what is no answer to any address.
+ */
+export async function checkList(
+    client: VPNDetection, ips: string[], agents: Map<string, string> = new Map(),
+): Promise<CheckedList> {
+    const answers: Map<string, unknown> = await client.lookupBatch(ips, { userAgents: agents });
     const refused = [...answers.keys()].filter((addr) => asClientError(answers.get(addr))?.status === 402);
     const single = refused.length <= FREE_SINGLE_LOOKUPS;
     if (single) {
         for (const addr of refused) {
-            answers.set(addr, await lookupOne(ctx, addr, agents.get(addr)));
+            answers.set(addr, await lookupOne(client, addr, agents.get(addr)));
         }
     }
-    // Each address is the caller's own string, and assigning one to a plain object
-    // turns `__proto__` into the object's prototype rather than a key, so that entry
-    // vanished from the answer. fromEntries defines every address as a key of its own.
-    const results: [string, unknown][] = [];
-    const served: Record<string, unknown>[] = [];
-    for (const [addr, answer] of answers) {
+    const list: CheckedList = {
+        addresses: [...answers.keys()], answered: [], failed: [], coverage: batchCoverage([]),
+    };
+    for (const [address, answer] of answers) {
         const failed = asClientError(answer);
-        if (failed !== undefined) {
-            results.push([addr, { error: { kind: failed.kind, message: entryMessage(failed, single) } }]);
-            continue;
+        if (failed === undefined) {
+            list.answered.push({ address: address, body: wireBody(answer as Result) });
+        } else {
+            list.failed.push({ address: address, kind: failed.kind, message: entryMessage(failed, single) });
         }
-        const body = wireBody(answer as Result);
-        results.push([addr, body]);
-        served.push(body);
     }
-    return ok({ coverage: batchCoverage(served, results.length - served.length), results: Object.fromEntries(results) });
+    list.coverage = batchCoverage(list.answered.map((a) => a.body), list.failed.length);
+    return list;
+}
+
+// Each address is the caller's own string, and assigning one to a plain object turns `__proto__` into the
+// object's prototype rather than a key, so that entry would vanish from the answer. fromEntries defines
+// every address as a key of its own.
+function fullList(list: CheckedList): Record<string, unknown> {
+    const { checked, flagged, unanswered, counts } = shortList(
+        list.answered.map((a) => ({ row: rowOf(a.address, a.body) })), list.failed);
+    const values = new Map<string, unknown>([
+        ...list.answered.map((a) => [a.address, a.body] as const),
+        ...list.failed.map((f) => [f.address, { error: { kind: f.kind, message: f.message } }] as const),
+    ]);
+    return {
+        coverage: list.coverage,
+        checked: checked,
+        flagged: flagged,
+        unanswered: unanswered,
+        counts: counts,
+        results: Object.fromEntries(list.addresses.map((a) => [a, values.get(a)])),
+    };
 }
 
 /** What an address's error says: a capped one says why it was not answered in full. */
@@ -330,9 +402,9 @@ function entryMessage(failed: ClientError, single: boolean): string {
 }
 
 /** One address looked up on its own, its failure kept as that address's answer. */
-async function lookupOne(ctx: ToolContext, addr: string, agent: string | undefined): Promise<unknown> {
+async function lookupOne(client: VPNDetection, addr: string, agent: string | undefined): Promise<unknown> {
     try {
-        return await ctx.client.lookup(addr, { userAgent: agent });
+        return await client.lookup(addr, { userAgent: agent });
     } catch (err) {
         if (asClientError(err) === undefined) {
             throw err;
@@ -384,6 +456,35 @@ function accountTool(ctx: ToolContext): ToolDef {
     };
 }
 
+// A family as the short catalog lists it: what tells one from another, and what its license says.
+function shortDatabase(family: Database): Record<string, unknown> {
+    const { base, name, standing, open, license_type, expires, renews_at, notice_due_at, versions } = family;
+    const said = Object.entries({
+        open: open, license_type: license_type, expires: expires, renews_at: renews_at, notice_due_at: notice_due_at,
+    }).filter(([, v]) => v !== null && v !== false);
+    return {
+        base: base, name: name, standing: standing, ...Object.fromEntries(said),
+        versions: versions.map((v) => ({ id: v.id })),
+    };
+}
+
+type Database = Awaited<ReturnType<VPNDetection['database']['list']>>[number];
+
+// The spec's schema, holding a family to the members the short catalog keeps.
+const LISTED_DATABASE_SCHEMA = {
+    ...DATABASE_SCHEMA,
+    properties: {
+        ...DATABASE_SCHEMA.properties,
+        versions: requiring(DATABASE_SCHEMA.properties!['versions'], ['id']),
+    },
+    required: ['base', 'name', 'standing', 'versions'],
+};
+
+function requiring(list: object, required: string[]): object {
+    const { items } = list as { items: ObjectSchema };
+    return { ...list, items: { ...items, required: required } };
+}
+
 function databaseTools(ctx: ToolContext): ToolDef[] {
     return [
         {
@@ -396,11 +497,12 @@ function databaseTools(ctx: ToolContext): ToolDef[] {
                     + 'ended, `unlicensed` if it is published but has never been bought. Each entry '
                     + 'has a `base` ID, which is what the license names, and a `versions` array '
                     + 'whose `id` is what the other database tools take - pass `versions[].id` '
-                    + '(`cdn_ip_v1`), never the `base` (`cdn_ip`). Ask again rather than holding '
-                    + 'on to this: it is answered per key and is not the same for everyone.',
-                inputSchema: jsonSchema(NO_INPUT),
+                    + '(`cdn_ip_v1`), never the `base` (`cdn_ip`). A family\'s summary, formats, sizes and '
+                    + 'samples, and a license date it has none of, come with `detail: "full"` alone. Ask again '
+                    + 'rather than holding on to this: it is answered per key and is not the same for everyone.',
+                inputSchema: jsonSchema(DATABASES_INPUT),
                 outputSchema: objectSchema({
-                    databases: { type: 'array', items: DATABASE_SCHEMA },
+                    databases: { type: 'array', items: LISTED_DATABASE_SCHEMA },
                 }, ['databases']),
                 annotations: {
                     readOnlyHint: true,
@@ -410,8 +512,9 @@ function databaseTools(ctx: ToolContext): ToolDef[] {
                 },
             },
             handler: async (args) => {
-                NO_INPUT.parse(args);
-                return ok({ databases: await ctx.client.database.list() });
+                const { detail } = DATABASES_INPUT.parse(args);
+                const databases = await ctx.client.database.list();
+                return ok({ databases: detail === 'full' ? databases : databases.map(shortDatabase) });
             },
         },
         {
@@ -505,7 +608,7 @@ function databaseTools(ctx: ToolContext): ToolDef[] {
  */
 function ok(structured: Record<string, unknown>): CallToolResult {
     return {
-        content: [{ type: 'text', text: JSON.stringify(structured, null, 2) }],
+        content: [{ type: 'text', text: JSON.stringify(structured) }],
         structuredContent: structured,
     };
 }
@@ -518,9 +621,9 @@ function ok(structured: Record<string, unknown>): CallToolResult {
  * attaching one turns a readable failure into a protocol error the model cannot
  * act on. The text block is what it reads instead.
  */
-function toolError(err: unknown): CallToolResult {
+export function toolError(err: unknown): CallToolResult {
     return {
-        content: [{ type: 'text', text: JSON.stringify(errorBody(err), null, 2) }],
+        content: [{ type: 'text', text: JSON.stringify(errorBody(err)) }],
         isError: true,
     };
 }
