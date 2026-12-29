@@ -2,6 +2,13 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.3.4 are described by their release commits.
 
+## 8.0.4 - 2026-12-29
+
+### Fixes
+
+- A list's row says when a bot only claimed its operator, and shorter lists mind the quota too ([`8a39784`](https://github.com/vpndetection-io/mcp/commit/8a397840d731522e0f8bed15595567ae8229a022))
+- review-traffic: a bot that hides as a browser is one to flag too, in both places that say which ([`556eda2`](https://github.com/vpndetection-io/mcp/commit/556eda222cb32bbf20a6adc5d571487d575b7ed2))
+
 ## 8.0.3 - 2026-12-29
 
 ### Fixes
