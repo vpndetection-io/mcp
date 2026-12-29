@@ -334,7 +334,8 @@ test("a capped batch entry is that address's error, and the rest are answered", 
         assert.doesNotMatch(results[addr].error.message, PLAN_OR_FIGURE);
     }
     const answered = c.expect.keys.filter((a) => !c.expect.errorKeys.includes(a)).map((a) => c.served[a]);
-    assert.deepEqual(coverage, batchCoverage(answered), 'the answered entries alone speak for the batch');
+    assert.deepEqual(coverage, batchCoverage(answered, c.expect.errorKeys.length),
+        'the answered entries alone speak for the batch');
 });
 
 // A free-plan key's batch is refused with a 402 and its addresses looked up one at
@@ -361,7 +362,7 @@ test('a free-plan batch whose day runs out part way makes the rest errors', asyn
 
     assert.deepEqual(results['1.1.1.1'], answers['1.1.1.1']);
     assert.equal(results['8.8.8.8'].error.kind, 'quota_exceeded');
-    assert.deepEqual(coverage, batchCoverage([answers['1.1.1.1']]));
+    assert.deepEqual(coverage, batchCoverage([answers['1.1.1.1']], 1));
     assert.doesNotMatch(coverage.note, /do not all carry the same fields/);
 });
 

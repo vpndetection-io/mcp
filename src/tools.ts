@@ -314,7 +314,7 @@ async function lookupIps(ctx: ToolContext, args: Record<string, unknown>): Promi
         results.push([addr, body]);
         served.push(body);
     }
-    return ok({ coverage: batchCoverage(served), results: Object.fromEntries(results) });
+    return ok({ coverage: batchCoverage(served, results.length - served.length), results: Object.fromEntries(results) });
 }
 
 /** What an address's error says: a capped one says why it was not answered in full. */
