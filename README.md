@@ -186,7 +186,7 @@ Each address counts against your organization's quota, the same one your sign-up
 }
 ```
 
-The rows stop at 250, though the counts don't. For everything we know about a few of them, ask again with `detail: "full"`.
+The rows stop at 250, though the counts don't, and `detail: "rows"` lists every one. For everything we know about a few of them, ask again with `detail: "full"`.
 
 A failed lookup comes back as an error, with `retryable` to say whether another try makes sense:
 

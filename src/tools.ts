@@ -75,8 +75,10 @@ const LOOKUP_BATCH_INPUT = z.strictObject({
     user_agents: z.record(z.string(), WELL_FORMED).optional().describe(
         'Each address\'s `User-Agent`, keyed by the address as `ips` spells it. An address left '
         + `out sends none. ${AGENT_VERDICT}`),
-    detail: DETAIL.describe('`short` answers a row an address, beside the totals. `full` answers each address\'s '
-        + 'whole result instead, about 2,500 characters apiece, so ask it for the few you need more of.'),
+    detail: z.enum(['short', 'rows', 'full']).default('short').describe(
+        `\`short\` answers the totals and up to ${LIST_ROWS_SHOWN} rows. \`rows\` lists every address, for a longer `
+        + 'list you will join back onto its records. `full` answers each address\'s whole result instead, about '
+        + '2,500 characters apiece, so ask it for the few you need more of.'),
 }).superRefine(({ ips, user_agents }, ctx) => {
     const listed = new Set(ips);
     for (const addr of Object.keys(user_agents ?? {})) {
@@ -226,9 +228,10 @@ export function createTools(ctx: ToolContext): ToolDef[] {
                     + 'checked and flagged, a count for each kind found (a VPN, a residential proxy, Tor, '
                     + 'hosting and the rest), what the flagged ones share, such as a range or a network, and a '
                     + 'row for each address, flagged ones first. Pass the whole list rather than splitting it '
-                    + `yourself: a long one is batched for you. Past ${LIST_ROWS_SHOWN} addresses the rows are cut, never the `
-                    + 'counts, and `left_out` says how many. For the whole result of a few of them, call again '
-                    + 'with those and `detail: "full"`. Prefer this over repeated `lookup_ip` calls when you '
+                    + `yourself: a long one is batched for you. Past ${LIST_ROWS_SHOWN} addresses the rows `
+                    + 'are cut, never the counts: `left_out` says how many, and `detail: "rows"` lists every '
+                    + 'one. For the whole result of a few of them, call again with those and '
+                    + '`detail: "full"`. Prefer this over repeated `lookup_ip` calls when you '
                     + 'already have the list, for example when triaging a log file. To check the agents such a log '
                     + 'claims, pass `user_agents`, one `User-Agent` per address, and each answer says '
                     + 'whether its address bears its agent out. A batch needs a key on a '
@@ -325,7 +328,8 @@ async function lookupIps(
     const list = await checkList(ctx.client, ips, new Map(Object.entries(user_agents ?? {})));
     const answer = detail === 'full' ? fullList(list) : {
         coverage: list.coverage,
-        ...shortList(list.answered.map((a) => ({ row: rowOf(a.address, a.body) })), list.failed),
+        ...shortList(list.answered.map((a) => ({ row: rowOf(a.address, a.body) })), list.failed,
+            detail === 'rows' ? { most: Infinity } : {}),
     };
     return ok({ ...answer, ...await ctx.keepList?.(list, call) });
 }
@@ -458,9 +462,10 @@ function accountTool(ctx: ToolContext): ToolDef {
 
 // A family as the short catalog lists it: what tells one from another, and what its license says.
 function shortDatabase(family: Database): Record<string, unknown> {
-    const { base, name, standing, open, license_type, expires, renews_at, notice_due_at, versions } = family;
+    const { base, name, standing, open, license_type, starts, expires, renews_at, notice_due_at, versions } = family;
     const said = Object.entries({
-        open: open, license_type: license_type, expires: expires, renews_at: renews_at, notice_due_at: notice_due_at,
+        open: open, license_type: license_type, starts: starts, expires: expires, renews_at: renews_at,
+        notice_due_at: notice_due_at,
     }).filter(([, v]) => v !== null && v !== false);
     return {
         base: base, name: name, standing: standing, ...Object.fromEntries(said),
@@ -494,7 +499,8 @@ function databaseTools(ctx: ToolContext): ToolDef[] {
                 description: 'The database catalog as this API key\'s organization may see it, '
                     + 'one entry per database FAMILY, with `standing` saying where their license '
                     + 'stands: `licensed` if the family is theirs today, `expired` if the term has '
-                    + 'ended, `unlicensed` if it is published but has never been bought. Each entry '
+                    + 'ended or starts on a day still to come, which `starts` says, `unlicensed` if it is '
+                    + 'published but has never been bought. Each entry '
                     + 'has a `base` ID, which is what the license names, and a `versions` array '
                     + 'whose `id` is what the other database tools take - pass `versions[].id` '
                     + '(`cdn_ip_v1`), never the `base` (`cdn_ip`). A family\'s summary, formats, sizes and '
