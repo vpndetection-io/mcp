@@ -2,6 +2,13 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.3.4 are described by their release commits.
 
+## 7.1.11 - 2026-12-29
+
+### Fixes
+
+- Write a lookup's coverage note first, where a cut answer keeps it ([`b45da21`](https://github.com/vpndetection-io/mcp/commit/b45da213e492ba6300c30fab1a3fa57f5311c728))
+- Re-pin spec 2026.12.29: what a low-confidence ISP proxy means ([`d9e54ae`](https://github.com/vpndetection-io/mcp/commit/d9e54aeba45164d2edbe50a7837a23d749a3c25a))
+
 ## 7.1.10 - 2026-12-28
 
 ### Fixes
