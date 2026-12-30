@@ -22,7 +22,7 @@ Keep that order whatever you add: most relay addresses are flagged `is_hosting` 
 
 ## Next.js
 
-`npm install vpndetection-next`, then run the proxy on the sign-up page alone (`proxy.ts` on Next 16, `middleware.ts` exporting `middleware` on 15), and refuse in the server action:
+`npm install vpndetection-next`, then run the proxy on every page that has the sign-up form and no other (`proxy.ts` on Next 16, `middleware.ts` exporting `middleware` on 15), and refuse in the server action:
 
 ```ts
 // proxy.ts
@@ -54,6 +54,8 @@ if (!result) {
     return { error: 'Please turn off your VPN or proxy to create an account.' };
 }
 ```
+
+A server action posts to the page its form is on, so list all of those in `matcher`, the localized ones too. The answer travels in a request header, and only the proxy deletes a copy that the visitor sent: on a page `matcher` leaves out, `readLookup` returns whatever the visitor typed there.
 
 ## Express
 

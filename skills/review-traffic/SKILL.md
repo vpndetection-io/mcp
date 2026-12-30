@@ -21,7 +21,7 @@ description: Screen a batch of signups, logins, orders, reviews or log lines for
    - `pubproxy`: a public proxy, one anyone can use for free, so read it like a datacenter proxy.
    - `relay`: a privacy relay such as iCloud Private Relay, or an enterprise web gateway such as Zscaler: ordinary people with a privacy setting on, or at work behind their company's gateway. Weigh it lightly.
    - `cdn`: a CDN range. Usually a service fetching on someone's behalf.
-   - `bot`, on a paid plan: an automated client uses the address, such as a search engine's or an AI company's crawler, a monitor or a scanner. A signup or order from one is most likely automation rather than a person. Its `provider` is who runs it, but a name with `(spoofed)`, `(declared)` or `(undeclared)` after it is only what it claimed, and `spoofed` or `undeclared` is the one to flag.
+   - `bot`, on a paid plan: an automated client uses the address, such as a search engine's or an AI company's crawler, a monitor or a scanner. A signup or order from one is most likely automation rather than a person. Its `provider` is who runs it, but a name with `(spoofed)`, `(declared)` or `(undeclared)` after it is only what it claimed, and `spoofed` or `undeclared` is the one to flag. Where `bot` comes after another kind, the row's `provider` is that kind's and says nothing of the bot, so see step 6.
 
    `also` holds what flags nothing by itself:
    - `bogon`: a private or reserved address. That's an internal machine and no visitor, so never call it clean.

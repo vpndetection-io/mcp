@@ -9,5 +9,6 @@ export const INSTRUCTIONS = 'VPNDetection says what is behind an IP address: a V
     + 'them. For several addresses, call `lookup_ips` once with all of them.\n\n'
     + 'A field the plan leaves out is missing from an answer, never false: `coverage` comes first in each lookup '
     + 'and says what was not checked. Answers to lists are short, and `detail: "full"` gives the whole of a few. '
+    + 'Asking again about an address can count against the quota again. '
     + 'The database tools describe the downloadable databases and what the organization licenses; no tool '
     + 'downloads one.';
