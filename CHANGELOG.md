@@ -2,6 +2,13 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.3.4 are described by their release commits.
 
+## 8.1.1 - 2026-12-30
+
+### Fixes
+
+- Skills: a proxy matcher that covers every sign-up page, and three edges of reading an answer ([`a6b290e`](https://github.com/vpndetection-io/mcp/commit/a6b290e3122a813070a6e0e8dc20d48098f8b87c))
+- Skills: count relays apart, and say that a null hard limit never stops answers ([`52168dd`](https://github.com/vpndetection-io/mcp/commit/52168dd492f13ea3625fc39176fae76006f37c61))
+
 ## 8.1.0 - 2026-12-29
 
 ### Features
