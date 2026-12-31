@@ -2,6 +2,15 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.3.4 are described by their release commits.
 
+## 8.1.2 - 2026-12-31
+
+### Fixes
+
+- Skills: decode Next.js sign-up path, refuse skipped lookups, and note proxy body limit ([`414ebca`](https://github.com/vpndetection-io/mcp/commit/414ebca74b6a9270a94367e25e041b3b61ec788b))
+- Skills: harden Next.js proxy matcher, qualify partial relay counts, and clarify DNS and CC BY-SA ([`d1435f1`](https://github.com/vpndetection-io/mcp/commit/d1435f171014515273a89cdb50968a0eab36e657))
+- Describe is_dns_resolver as a DNS server rather than an open resolver ([`3ce1c10`](https://github.com/vpndetection-io/mcp/commit/3ce1c1088496c3524e33e962a8047756b28778b1))
+- Re-pin spec 2026.12.31 ([`855d1dc`](https://github.com/vpndetection-io/mcp/commit/855d1dc4428d4c6577fcf4a01c2cd55e63f8b54a))
+
 ## 8.1.1 - 2026-12-30
 
 ### Fixes
