@@ -17,12 +17,12 @@ Keep that order whatever you add: most relay addresses are flagged `is_hosting` 
 2. Read the key from `VPNDETECTION_API_KEY`. A free key, with no card, answers all three flags: https://app.vpndetection.io/auth/signup. Set it wherever the app runs, because an app without a key still starts and lets VPNs in unnoticed.
 3. Work out where the visitor's address comes from before you trust it. Behind a proxy or a CDN every connection comes from that proxy, so set the framework's trusted-proxy option, or read the header the edge overwrites (`CF-Connecting-IP` on Cloudflare) where no request can go around that edge. Never take the left-most `X-Forwarded-For` entry unless your edge overwrites the header, since the visitor wrote it. Each framework's setting is at https://docs.vpndetection.io/get-started/visitor-address.mdx.
 4. On a paid plan, offer to refuse residential proxies and servers as well. Add them inside the parentheses that hold `isTor` and `isVpn`, so that a relay still gets through first: `|| (result.isResproxy && !result.isCarrier) || result.isHosting`. The names are `is_resproxy`, `is_carrier` and `is_hosting` in Next.js and Python, and `resproxy?`, `carrier?` and `hosting?` in Ruby. `isCarrier` spares phone networks, where one phone in a proxy pool flags an address that thousands of people share. Not every plan answers all three (https://docs.vpndetection.io/get-started/plans-and-fields.mdx), and a field that is missing never matches, so look one address up with the user's key first.
-5. Test the rule. A request from your own machine has a private address, which no flag matches, so send one in the header the block reads: `X-Forwarded-For`, or `X-Real-IP` for Better Auth. `185.220.101.1` is a Tor node and must be refused. `172.224.236.25` is iCloud Private Relay and `130.237.28.40` a university, and both must get through. Then send the first again with a wrong key: it must get through, and the log must say why.
+5. Test the rule. A request from your own machine has a private address, which no flag matches, so send one in the header the block reads: `X-Forwarded-For`, or `X-Real-IP` for Better Auth. `185.220.101.1` is a Tor node and must be refused. `172.224.236.25` is iCloud Private Relay and `130.237.28.40` a university, and both must get through. On Next.js, send `185.220.101.1` again with a forged clean `x-vpndetection` header: it must still be refused. Then send `185.220.101.1` with a wrong key: it must get through, and the log must say why.
 6. Tell the user what a refused visitor sees, and offer the softer answers: an email code before the account opens, which honest people on a VPN will type, or a note on the account for someone to review. Tell them about the quota as well. Each lookup counts against their organization's, and past it the API refuses lookups until the quota resets or, on a paid plan, they turn on overage. Every sign-up gets through unchecked until then, so suggest a usage alert in the console, under **API** > **Settings**.
 
 ## Next.js
 
-`npm install vpndetection-next`, then run the proxy on every page that has the sign-up form and no other (`proxy.ts` on Next 16, `middleware.ts` exporting `middleware` on 15), and refuse in the server action:
+`npm install vpndetection-next`, then run the proxy over every app route so it deletes any forged `x-vpndetection` header before a server action or Route Handler reads it (`proxy.ts` on Next 16, `middleware.ts` exporting `middleware` on 15), and skip lookups on routes that don't handle sign-ups:
 
 ```ts
 // proxy.ts
@@ -34,10 +34,13 @@ export const proxy = createProxy({
     // $proxy_add_x_forwarded_for). The left-most is whatever the visitor sent. On Cloudflare:
     // headerIpSelector('CF-Connecting-IP').
     ipSelector: xffIpSelector({ depth: 1 }),
-    // The form posts to the page, so a page view costs no lookup.
-    skip: (request) => request.method !== 'POST',
+    // Look up sign-up POSTs alone (every skipped request still has any visitor-sent x-vpndetection header deleted).
+    // Include every path that can run the sign-up action, such as `/api/signup`, rewrites or localized routes.
+    skip: (request) => request.method !== 'POST'
+        || (!request.headers.has('next-action') && !/\/signup\/?$/.test(request.nextUrl.pathname)),
 });
-export const config = { matcher: ['/signup'] };
+// Anchor exact file exclusions so a dynamic route such as `/favicon.ico/signup` cannot bypass the proxy.
+export const config = { matcher: ['/((?!_next/static/|_next/image$|favicon\\.ico$).*)'] };
 ```
 
 ```ts
@@ -55,7 +58,7 @@ if (!result) {
 }
 ```
 
-A server action posts to the page its form is on, so list all of those in `matcher`, the localized ones too. The answer travels in a request header, and only the proxy deletes a copy that the visitor sent: on a page `matcher` leaves out, `readLookup` returns whatever the visitor typed there.
+Keep `matcher` broad rather than listing `/signup` alone, and anchor exact exclusions like `favicon.ico$` so a dynamic first segment (`app/[locale]/signup`) cannot skip the proxy with a path such as `/favicon.ico/signup`; validate dynamic route segments such as `locale` too. `readLookup` believes `x-vpndetection`, and only requests the proxy runs on have a visitor's own copy deleted (even when `skip` skips the lookup). A narrow matcher leaves Route Handlers like `/api/signup`, dynamic routes like `/[locale]/signup`, `next.config` rewrites and other pages whose build holds the action open to a forged header. Keeping `next-action` `POST`s unskipped covers server actions invoked through rewrites or other pages; if other server actions shouldn't spend lookups, narrow `skip` to every path that can invoke the sign-up (pages, rewrites and Route Handlers like `/api/signup`) and check that `lookup` itself is present rather than failing open when a request was skipped.
 
 ## Express
 
