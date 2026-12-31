@@ -981,8 +981,8 @@ const FLAG_WORDS = {
     is_satellite: 'satellite operator',
     is_ssh: 'an SSH',
     is_smtp: 'mail',
-    is_web: 'web server',
-    is_dns_resolver: 'an open DNS resolver',
+    is_web: 'web or DNS server',
+    is_dns_resolver: 'DNS server',
     is_bittorrent: 'a BitTorrent client',
 };
 

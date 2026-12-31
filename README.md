@@ -144,7 +144,7 @@ On a free key, and shortened where you see dots:
 
 Claude and ChatGPT draw a checked list in the chat, to open, filter by kind and save. We delete a file once it's read, and the result within two days.
 
-It gives an AI agent every flag that its key's plan answers. Some say what a visitor hides behind: a VPN, a Tor node, a residential, datacenter, mobile or public proxy, an ISP proxy, a privacy relay or web gateway. The rest say what else the address is or runs: a hosting provider, a CDN, a crawler or other bot, anycast, a mobile carrier's or satellite operator's network, an SSH, mail or web server, an open DNS resolver or a BitTorrent client. A free key answers VPN, Tor, relay and anycast, and [a paid plan](https://vpndetection.io/pricing?utm_source=readme&utm_medium=referral&utm_campaign=mcp) more of them.
+It gives an AI agent every flag that its key's plan answers. Some say what a visitor hides behind: a VPN, a Tor node, a residential, datacenter, mobile or public proxy, an ISP proxy, a privacy relay or web gateway. The rest say what else the address is or runs: a hosting provider, a CDN, a crawler or other bot, anycast, a mobile carrier's or satellite operator's network, an SSH, mail, web or DNS server, or a BitTorrent client. A free key answers VPN, Tor, relay and anycast, and [a paid plan](https://vpndetection.io/pricing?utm_source=readme&utm_medium=referral&utm_campaign=mcp) more of them.
 
 The database tools ask for a key with the **Download databases** permission, which your organization's first key has. None of them downloads: the files run to gigabytes, and a conversation is no place for one. Take [the command line](https://docs.vpndetection.io/integrations/cli?utm_source=readme&utm_medium=referral&utm_campaign=mcp) for that.
 
