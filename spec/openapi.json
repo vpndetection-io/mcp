@@ -9,7 +9,7 @@
       "url": "https://vpndetection.io"
     },
     "termsOfService": "https://vpndetection.io/terms",
-    "version": "2026.12.30"
+    "version": "2026.12.31"
   },
   "servers": [
     {
@@ -3092,6 +3092,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "`server_error`: the request failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OauthError"
+                }
+              }
+            }
           }
         }
       }
@@ -3128,6 +3138,16 @@
           },
           "400": {
             "description": "`invalid_redirect_uri` names the redirect address we refused, and why. `invalid_client_metadata` is anything else wrong with the metadata, such as an app that doesn't use authorization codes. `slow_down`: too many apps were registered from your address in the last minute.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OauthError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`server_error`: the request failed on our side.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3290,6 +3310,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "`server_error`: the request failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OauthError"
+                }
+              }
+            }
           }
         }
       }
@@ -3320,6 +3350,16 @@
               "application/json": {
                 "schema": {
                   "type": "object"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`server_error`: the request failed on our side.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OauthError"
                 }
               }
             }
