@@ -28,6 +28,15 @@ Keep that order whatever you add: most relay addresses are flagged `is_hosting` 
 // proxy.ts
 import { createProxy, xffIpSelector } from 'vpndetection-next';
 
+// Decode before matching so a percent-encoded path such as `/api/sign%75p` cannot skip the lookup.
+function isSignupPath(pathname: string): boolean {
+    try {
+        return /\/signup\/?$/.test(decodeURIComponent(pathname));
+    } catch {
+        return true;
+    }
+}
+
 export const proxy = createProxy({
     apiKey: process.env.VPNDETECTION_API_KEY,
     // The right-most X-Forwarded-For entry, the address the one proxy in front of you saw (Vercel, or nginx with
@@ -35,9 +44,8 @@ export const proxy = createProxy({
     // headerIpSelector('CF-Connecting-IP').
     ipSelector: xffIpSelector({ depth: 1 }),
     // Look up sign-up POSTs alone (every skipped request still has any visitor-sent x-vpndetection header deleted).
-    // Include every path that can run the sign-up action, such as `/api/signup`, rewrites or localized routes.
-    skip: (request) => request.method !== 'POST'
-        || (!request.headers.has('next-action') && !/\/signup\/?$/.test(request.nextUrl.pathname)),
+    // Match every path that can run the sign-up, such as `/api/signup`, rewrites or localized routes.
+    skip: (request) => request.method !== 'POST' || !isSignupPath(request.nextUrl.pathname),
 });
 // Anchor exact file exclusions so a dynamic route such as `/favicon.ico/signup` cannot bypass the proxy.
 export const config = { matcher: ['/((?!_next/static/|_next/image$|favicon\\.ico$).*)'] };
@@ -49,16 +57,20 @@ import { headers } from 'next/headers';
 import { readLookup } from 'vpndetection-next';
 
 const lookup = readLookup(await headers());
+if (!lookup) {
+    // The proxy skipped this route (for example, the action was invoked from another path); refuse rather than fail open.
+    return { error: 'Please sign up from the sign-up page.' };
+}
 // The answer as the API serves it, in snake_case. Missing when the lookup failed.
-const result = lookup?.result;
+const result = lookup.result;
 if (!result) {
-    console.error('sign-up let through unchecked:', lookup?.error ?? 'no lookup was made');
+    console.error('sign-up let through unchecked:', lookup.error ?? 'lookup failed');
 } else if (!result.is_relay && (result.is_tor || result.is_vpn)) {
     return { error: 'Please turn off your VPN or proxy to create an account.' };
 }
 ```
 
-Keep `matcher` broad rather than listing `/signup` alone, and anchor exact exclusions like `favicon.ico$` so a dynamic first segment (`app/[locale]/signup`) cannot skip the proxy with a path such as `/favicon.ico/signup`; validate dynamic route segments such as `locale` too. `readLookup` believes `x-vpndetection`, and only requests the proxy runs on have a visitor's own copy deleted (even when `skip` skips the lookup). A narrow matcher leaves Route Handlers like `/api/signup`, dynamic routes like `/[locale]/signup`, `next.config` rewrites and other pages whose build holds the action open to a forged header. Keeping `next-action` `POST`s unskipped covers server actions invoked through rewrites or other pages; if other server actions shouldn't spend lookups, narrow `skip` to every path that can invoke the sign-up (pages, rewrites and Route Handlers like `/api/signup`) and check that `lookup` itself is present rather than failing open when a request was skipped.
+Keep `matcher` broad rather than listing `/signup` alone, and anchor exact exclusions like `favicon.ico$` so a dynamic first segment (`app/[locale]/signup`) cannot skip the proxy with a path such as `/favicon.ico/signup`; validate dynamic route segments such as `locale` too. `readLookup` believes `x-vpndetection`, and only requests the proxy runs on have a visitor's own copy deleted (even when `skip` skips the lookup). A narrow matcher leaves Route Handlers like `/api/signup`, dynamic routes like `/[locale]/signup`, `next.config` rewrites and other pages whose build holds the action open to a forged header. Because `if (!lookup)` refuses any request `skip` left unchecked (including a server action invoked from another page via `next-action` or a no-JavaScript `multipart/form-data` form post), update `isSignupPath` to cover every page, rewrite and Route Handler that can invoke sign-up; a real API failure still fails open because `lookup` is present with `lookup.error`. Next.js buffers request bodies up to 10 MB by default on every route the proxy runs on, even when `skip` skips the lookup: exclude large-upload routes that never read `x-vpndetection` from `matcher`, or raise Next's proxy body size limit.
 
 ## Express
 
