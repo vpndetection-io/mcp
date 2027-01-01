@@ -2,6 +2,15 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.3.4 are described by their release commits.
 
+## 8.1.3 - 2027-01-01
+
+### Fixes
+
+- Skills: anchor Django/Rails signup patterns and scope existing Next.js proxy ([`cdb31da`](https://github.com/vpndetection-io/mcp/commit/cdb31dafaa6bded929bf9316944d6be5e1b5eba0))
+- Skills: fix list relay caveats, DNS full-result note, and CC BY-SA 4.0 terms ([`0a20996`](https://github.com/vpndetection-io/mcp/commit/0a209963847c232ace82ec835bd82fa9603390e9))
+- Skills: update block-vpn-signups with Route Handler, proxy and framework fixes ([`b9784c6`](https://github.com/vpndetection-io/mcp/commit/b9784c6018b1d545f0dd8e77f891e26cb9790c07))
+- Re-pin spec 2027.01.01 ([`422a2e0`](https://github.com/vpndetection-io/mcp/commit/422a2e04e7cfe842da8b5999ba5be08aa1a4ef42))
+
 ## 8.1.2 - 2026-12-31
 
 ### Fixes
