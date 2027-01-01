@@ -67,7 +67,7 @@ if (!result) {
 
 - **List every path in `signUpPaths`.** A server action posts to the page its form is on, and Next also runs it for a `POST` to any other page. That's what `if (!lookup)` is for: a path you miss refuses everybody, which you see the first time you try it, where it would otherwise let a VPN in unseen.
 - **A form that calls a Route Handler with `fetch`** posts to that handler, so add its path, `/api/register` say, or the one the browser asks for where a rewrite leads there. Put the same check at the top of the handler and answer with `NextResponse.json({ error: '...' }, { status: 403 })`.
-- **If the app has a proxy already**, keep it and give it the `matcher` above. `createGuard` takes the same options: call `const lookup = await guard(request)`, and return `guard.forward(request, lookup)` wherever the proxy lets a request through, with any cookies set on that. A bare `NextResponse.next()` or `NextResponse.rewrite(url)` passes on an answer that the visitor forged, on any page. Where a rewrite is needed, give it `{ request: { headers } }`, a copy of the request's headers without `x-vpndetection`.
+- **If the app has a proxy already**, keep it and give it the `matcher` above, moving the paths its old `matcher` matched into a condition inside the proxy so its existing logic runs only there. `createGuard` takes the same options: call `const lookup = await guard(request)` first, return `guard.forward(request, lookup)` straight away for every other path, and return `guard.forward(request, lookup)` (with any cookies set on that) wherever the proxy lets a request through. A bare `NextResponse.next()` or `NextResponse.rewrite(url)` passes on an answer that the visitor forged, on any page. Where a rewrite is needed, give it `{ request: { headers } }`, a copy of the request's headers without `x-vpndetection`.
 - **A library that builds the response itself**, as one for languages does, leaves the answer out, and every sign-up is refused. Post the form to a Route Handler, return `guard.forward` for its path, and hand the library `new NextRequest(request, { headers })` with that header taken out.
 - **Next cuts a request body at 10 MB on every page a proxy runs on.** An app that takes larger uploads raises `experimental.proxyClientMaxBodySize`, or `middlewareClientMaxBodySize` on 15.
 
@@ -145,8 +145,8 @@ VPNDETECTION = {
     # Django reads no forwarded header. 1 is the address the one proxy in front of you saw. Leave this out with
     # nothing in front, and on Cloudflare use header_ip_selector("CF-Connecting-IP").
     "ip_selector": xff_ip_selector(1),
-    # This takes /signup, and /en/accounts/signup too. Name the app's own path if it's another.
-    "skip": lambda request: request.method != "POST" or not re.match(r"(/[^/]+)*/signup", request.path),
+    # This takes /signup, /signup/ and /en/accounts/signup. Name the app's own path if it's another.
+    "skip": lambda request: request.method != "POST" or not re.fullmatch(r"(/[^/]+)*/signup/?", request.path),
 }
 ```
 
@@ -212,9 +212,10 @@ if (! $result) {
 # config/application.rb
 config.vpndetection = {
   api_key: ENV["VPNDETECTION_API_KEY"],
-  # This takes /signup, and /en/accounts/signup too. Name the app's own path if it's another: Devise posts to /users.
+  # This takes /signup, /signup/ and /en/accounts/signup (and .json if the app uses format suffixes). Name the
+  # app's own path if it's another: for Devise, anchor `/users(?:\.[a-z]+)?/?\z` so `/users/sign_in` stays skipped.
   # Rails routes //signup to the same action, so squeeze the slashes before comparing.
-  skip: ->(request) { !request.post? || !request.path.squeeze("/").match?(%r{\A(/[^/]+)*/signup}) },
+  skip: ->(request) { !request.post? || !request.path.squeeze("/").match?(%r{\A(/[^/]+)*/signup(?:\.[a-z]+)?/?\z}) },
 }
 ```
 
