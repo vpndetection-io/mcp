@@ -9,7 +9,7 @@
       "url": "https://vpndetection.io"
     },
     "termsOfService": "https://vpndetection.io/terms",
-    "version": "2026.12.31"
+    "version": "2027.01.01"
   },
   "servers": [
     {
@@ -1608,6 +1608,9 @@
           },
           "403": {
             "$ref": "#/components/responses/AccountForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
           }
         }
       }
@@ -1641,6 +1644,9 @@
           },
           "403": {
             "$ref": "#/components/responses/AccountForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
           }
         }
       }
@@ -1674,6 +1680,9 @@
           },
           "403": {
             "$ref": "#/components/responses/AccountForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
           }
         }
       }
@@ -1707,6 +1716,9 @@
           },
           "403": {
             "$ref": "#/components/responses/AccountForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
           }
         }
       },
@@ -1757,6 +1769,12 @@
           },
           "429": {
             "$ref": "#/components/responses/AccountKeyBusy"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
+          },
+          "502": {
+            "$ref": "#/components/responses/AccountKeyError"
           }
         }
       }
@@ -1789,7 +1807,13 @@
             "$ref": "#/components/responses/AccountUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountForbidden"
+            "$ref": "#/components/responses/AccountKeyForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
+          },
+          "502": {
+            "$ref": "#/components/responses/AccountKeyError"
           }
         }
       }
@@ -1822,7 +1846,13 @@
             "$ref": "#/components/responses/AccountUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountForbidden"
+            "$ref": "#/components/responses/AccountKeyForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
+          },
+          "502": {
+            "$ref": "#/components/responses/AccountKeyError"
           }
         }
       }
@@ -1860,10 +1890,16 @@
             "$ref": "#/components/responses/AccountUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountForbidden"
+            "$ref": "#/components/responses/AccountSecretForbidden"
           },
           "404": {
             "$ref": "#/components/responses/AccountNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
+          },
+          "502": {
+            "$ref": "#/components/responses/AccountKeyError"
           }
         }
       }
@@ -1901,10 +1937,16 @@
             "$ref": "#/components/responses/AccountUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountForbidden"
+            "$ref": "#/components/responses/AccountKeyForbidden"
           },
           "404": {
             "$ref": "#/components/responses/AccountNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
+          },
+          "502": {
+            "$ref": "#/components/responses/AccountKeyError"
           }
         }
       }
@@ -1942,7 +1984,7 @@
             "$ref": "#/components/responses/AccountUnauthorized"
           },
           "403": {
-            "$ref": "#/components/responses/AccountForbidden"
+            "$ref": "#/components/responses/AccountSecretForbidden"
           },
           "404": {
             "description": "Your organization has no such key (`NOT_FOUND`), or its secret can't be read back (`NOT_RETRIEVABLE`).",
@@ -1953,6 +1995,9 @@
                 }
               }
             }
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
           }
         }
       }
@@ -1986,6 +2031,9 @@
           },
           "403": {
             "$ref": "#/components/responses/AccountForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
           }
         }
       },
@@ -2033,6 +2081,9 @@
           },
           "409": {
             "$ref": "#/components/responses/DeliveryConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
           }
         }
       }
@@ -2074,6 +2125,9 @@
           },
           "404": {
             "$ref": "#/components/responses/DeliveryNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
           }
         }
       },
@@ -2126,6 +2180,9 @@
           },
           "404": {
             "$ref": "#/components/responses/DeliveryNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
           }
         }
       },
@@ -2165,6 +2222,9 @@
           },
           "404": {
             "$ref": "#/components/responses/DeliveryNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
           }
         }
       }
@@ -2209,6 +2269,9 @@
           },
           "429": {
             "$ref": "#/components/responses/DeliveryTooSoon"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
           }
         }
       }
@@ -2253,6 +2316,9 @@
           },
           "409": {
             "$ref": "#/components/responses/DeliveryConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
           }
         }
       }
@@ -2297,6 +2363,9 @@
           },
           "409": {
             "$ref": "#/components/responses/DeliveryConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
           }
         }
       }
@@ -2341,6 +2410,9 @@
           },
           "409": {
             "$ref": "#/components/responses/DeliveryConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
           }
         }
       }
@@ -2401,6 +2473,9 @@
           },
           "429": {
             "$ref": "#/components/responses/DeliveryTooSoon"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
           }
         }
       }
@@ -2448,6 +2523,9 @@
           },
           "404": {
             "$ref": "#/components/responses/DeliveryNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
           }
         }
       }
@@ -2489,6 +2567,9 @@
           },
           "403": {
             "$ref": "#/components/responses/AccountForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
           }
         }
       }
@@ -2542,6 +2623,9 @@
           },
           "409": {
             "$ref": "#/components/responses/DeliveryConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
           }
         }
       }
@@ -2589,6 +2673,9 @@
           },
           "409": {
             "$ref": "#/components/responses/DeliveryConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
           }
         }
       }
@@ -2633,6 +2720,9 @@
           },
           "409": {
             "$ref": "#/components/responses/DeliveryConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
           }
         }
       }
@@ -2677,6 +2767,9 @@
           },
           "409": {
             "$ref": "#/components/responses/DeliveryConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
           }
         }
       }
@@ -2737,6 +2830,9 @@
           },
           "429": {
             "$ref": "#/components/responses/UsageTooSoon"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
           }
         }
       }
@@ -2804,6 +2900,9 @@
           },
           "429": {
             "$ref": "#/components/responses/UsageTooSoon"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
           }
         }
       }
@@ -2837,6 +2936,9 @@
           },
           "403": {
             "$ref": "#/components/responses/AccountForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
           }
         }
       },
@@ -2884,6 +2986,9 @@
           },
           "409": {
             "$ref": "#/components/responses/UsageAlertConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
           }
         }
       }
@@ -2941,6 +3046,9 @@
           },
           "409": {
             "$ref": "#/components/responses/UsageAlertConflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
           }
         }
       },
@@ -2980,6 +3088,9 @@
           },
           "404": {
             "$ref": "#/components/responses/UsageAlertNotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
           }
         }
       }
@@ -3016,6 +3127,9 @@
           },
           "403": {
             "$ref": "#/components/responses/AccountForbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/AccountError"
           }
         }
       }
@@ -7228,6 +7342,46 @@
           }
         }
       },
+      "AccountKeyForbidden": {
+        "description": "The calling key or token lacks the scope this call needs (`FORBIDDEN`), the organization is suspended (`ORG_BANNED`), or you sent a credential over HTTP (`KEY_OVER_HTTP`). Replace a credential sent over HTTP and use HTTPS.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AccountRc"
+            }
+          }
+        }
+      },
+      "AccountSecretForbidden": {
+        "description": "The token lacks the scope this call needs (`FORBIDDEN`), or the key would grant more than the person or app may do (`SCOPES_EXCEED_PERMISSIONS`). A suspended organization gets `ORG_BANNED`. If you sent a credential over HTTP (`KEY_OVER_HTTP`), replace it and use HTTPS.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AccountRc"
+            }
+          }
+        }
+      },
+      "AccountError": {
+        "description": "The call failed on our side (`ERROR`). If you asked for a change, check whether it took effect before asking again.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AccountRc"
+            }
+          }
+        }
+      },
+      "AccountKeyError": {
+        "description": "The key service couldn't confirm the change (`APIKEY_ERROR`). Check the key's status before trying again.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/AccountRc"
+            }
+          }
+        }
+      },
       "AccountNotFound": {
         "description": "Your organization has no such key, or the key you meant to rotate is revoked (`NOT_FOUND`).",
         "content": {
@@ -7289,7 +7443,7 @@
         }
       },
       "AccountExceedsKey": {
-        "description": "The scope this call takes is missing (`FORBIDDEN`), or an API key asked for more than it\nhas itself (`EXCEEDS_KEY`). `errors` then says what: `allowed_scopes:delivery.manage`,\n`allowed_cidrs:OUTSIDE_KEY` or `expires:AFTER_KEY`.\n",
+        "description": "The scope this call takes is missing (`FORBIDDEN`), or an API key asked for more than it\nhas itself (`EXCEEDS_KEY`). `errors` then says what: `allowed_scopes:delivery.manage`,\n`allowed_cidrs:OUTSIDE_KEY` or `expires:AFTER_KEY`.\nWith a token, `SCOPES_EXCEED_PERMISSIONS` means the new key would grant more than\nthe person or app may do. A suspended organization gets `ORG_BANNED`. If you sent a\ncredential over HTTP (`KEY_OVER_HTTP`), replace it and use HTTPS.\n",
         "content": {
           "application/json": {
             "schema": {
