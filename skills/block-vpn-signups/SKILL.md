@@ -174,7 +174,7 @@ def why_refuse(request):
     """What to tell a visitor who is turned away, or None to let them sign up."""
     found = lookup(request)
     if found is None:  # `skip` left this path out. A lookup that failed is still here, with its error.
-        logger.error("sign-up refused, no lookup was made for %s: change skip to take it", request.path)
+        logger.error("sign-up refused, no lookup was made for %r: change skip to take it", request.path)
         return "Please sign up on the sign-up page."
     result = found.result  # None when the lookup failed
     if result is None:
@@ -245,7 +245,7 @@ def refuse_vpn
 
   lookup = VPNDetection::Rails.lookup(request)
   if lookup.nil? # `skip` left this path out. A lookup that failed is still here, with its error.
-    Rails.logger.error("Sign-up refused, no lookup was made for #{request.path}: change skip to take it")
+    Rails.logger.error("Sign-up refused, no lookup was made for #{request.path.inspect}: change skip to take it")
     return render(json: { error: "Please sign up on the sign-up page." }, status: :forbidden)
   end
   result = lookup.result # nil when the lookup failed
