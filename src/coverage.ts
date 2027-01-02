@@ -61,7 +61,8 @@ export function wireBody(result: Result): Record<string, unknown> {
 }
 
 /**
- * Derives coverage from the result body alone.
+ * Derives coverage from the result body alone, plus any query-parameter members
+ * (`user_agent`) that the lookup actually sent.
  *
  * Deliberately no tier table: the members are read from the pinned spec and the
  * absent ones are whatever the API left out, so a dataset added to the API
@@ -69,11 +70,16 @@ export function wireBody(result: Result): Record<string, unknown> {
  * caller's tier is never named, because the plan's identity is not the useful
  * fact - what it failed to check is.
  */
-export function coverageOf(body: Record<string, unknown>): Coverage {
+export function coverageOf(body: Record<string, unknown>, asked: readonly string[] = []): Coverage {
     const { included, gated, details } = listsOf(body);
-    const notIncluded = [...gated, ...details];
-    const note = body['is_bogon'] === true ? NOTE_BOGON : noteFor(notIncluded, body['cap_reached'] === true);
-    return { note: note, included: included, not_included: notIncluded };
+    const bogon = body['is_bogon'] === true;
+    const requested = bogon ? [] : [...new Set(asked)];
+    const askedPresent = requested.filter((m) => Object.hasOwn(body, m) && !included.includes(m));
+    const askedMissing = requested.filter((m) => !Object.hasOwn(body, m) && !gated.includes(m));
+    const allIncluded = [...included, ...askedPresent];
+    const notIncluded = [...gated, ...details, ...askedMissing];
+    const note = bogon ? NOTE_BOGON : noteFor(notIncluded, body['cap_reached'] === true);
+    return { note: note, included: allIncluded, not_included: notIncluded };
 }
 
 /**
@@ -89,10 +95,15 @@ export function coverageOf(body: Record<string, unknown>): Coverage {
  * VPN's answer can lack `vpn.confidence`, so there two answers of one plan differ.
  *
  * `failed` counts the addresses answered with an error. The note opens with it, or
- * "every field was checked" would stand for addresses that never were.
+ * "every field was checked" would stand for addresses that never were. `asked` aligns
+ * with `bodies`, naming query-parameter members (`user_agent`) sent for each entry.
  */
-export function batchCoverage(bodies: Record<string, unknown>[], failed = 0): Coverage {
-    const coverage = servedCoverage(bodies);
+export function batchCoverage(
+    bodies: Record<string, unknown>[],
+    failed = 0,
+    asked: readonly (readonly string[])[] = [],
+): Coverage {
+    const coverage = servedCoverage(bodies, asked);
     if (failed === 0) {
         return coverage;
     }
@@ -101,20 +112,29 @@ export function batchCoverage(bodies: Record<string, unknown>[], failed = 0): Co
     return { ...coverage, note: `${unanswered} ${coverage.note}` };
 }
 
-function servedCoverage(bodies: Record<string, unknown>[]): Coverage {
-    const answered = bodies.filter((b) => b['is_bogon'] !== true).map((b) => ({ body: b, lists: listsOf(b) }));
+function servedCoverage(bodies: Record<string, unknown>[], asked: readonly (readonly string[])[]): Coverage {
+    const answered = bodies.flatMap((b, i) => (
+        b['is_bogon'] === true ? [] : [{ body: b, lists: listsOf(b), asked: asked[i] ?? [] }]
+    ));
     if (answered.length === 0) {
         return { note: NOTE_UNKNOWN, included: [], not_included: [] };
     }
-    const { included, gated } = answered.map((a) => a.lists)
+    const { included: baseIncluded, gated } = answered.map((a) => a.lists)
         .reduce((a, b) => (b.gated.length > a.gated.length ? b : a));
     // An object the narrowest answer lacks whole is named whole already.
     const details = [...new Set(answered.flatMap((a) => a.lists.details))]
         .filter((path) => !gated.includes(outerOf(path)));
-    const notIncluded = [...gated, ...details];
+    // A query-parameter member (`user_agent`) is expected only on the entries that sent one.
+    const askedMembers = [...new Set(answered.flatMap((a) => a.asked))];
+    const askedMissing = askedMembers.filter((m) => !gated.includes(m)
+        && answered.some((a) => a.asked.includes(m) && !Object.hasOwn(a.body, m)));
+    const askedPresent = askedMembers.filter((m) => !askedMissing.includes(m) && !baseIncluded.includes(m));
+    const included = [...baseIncluded, ...askedPresent];
+    const notIncluded = [...gated, ...details, ...askedMissing];
     const note = noteFor(notIncluded, false);
     const alike = answered.every((a) => a.lists.gated.length === gated.length
-        && !details.some((path) => serves(a.body, path)));
+        && !details.some((path) => serves(a.body, path))
+        && !askedMissing.some((m) => a.asked.includes(m) && Object.hasOwn(a.body, m)));
     return { note: alike ? note : `${NOTE_MIXED} ${note}`, included: included, not_included: notIncluded };
 }
 

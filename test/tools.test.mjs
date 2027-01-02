@@ -383,14 +383,32 @@ test("lookup_ip sends a visitor's agent, and passes on the verdict it brings bac
 
     const out = await lookup.handler({ ip: '66.249.66.1', user_agent: GOOGLEBOT });
     const plain = await lookup.handler({ ip: '66.249.66.2' });
+    const empty = await lookup.handler({ ip: '66.249.66.3', user_agent: '' });
 
-    assert.deepEqual(sent, [GOOGLEBOT, null], 'the agent is sent as given, and none without one');
+    assert.deepEqual(sent, [GOOGLEBOT, null, null], 'the agent is sent as given, and none when omitted or blank');
     assert.deepEqual(out.structuredContent.result.user_agent, VERIFIED);
     assert.ok(validate(out.structuredContent), ajv.errorsText(validate.errors));
-    const { coverage } = out.structuredContent;
-    assert.ok(![...coverage.included, ...coverage.not_included].includes('user_agent'),
-        'the verdict answers the request, not the plan');
-    assert.equal('user_agent' in plain.structuredContent.result, false);
+    assert.ok(out.structuredContent.coverage.included.includes('user_agent'),
+        'a sent agent that came back was checked');
+    assert.ok(!out.structuredContent.coverage.not_included.includes('user_agent'));
+    for (const omitted of [plain, empty]) {
+        const { coverage } = omitted.structuredContent;
+        assert.ok(![...coverage.included, ...coverage.not_included].includes('user_agent'),
+            'no agent was sent, so its absence is neither covered nor a plan gap');
+        assert.equal('user_agent' in omitted.structuredContent.result, false);
+    }
+});
+
+test('a sent user_agent that the plan omits is named in coverage.not_included', async () => {
+    const lookup = toolsFor(serving({ ip: '66.249.66.1', is_vpn: false })).find((d) => d.tool.name === 'lookup_ip');
+    const out = await lookup.handler({ ip: '66.249.66.1', user_agent: GOOGLEBOT });
+    assert.ok(out.structuredContent.coverage.not_included.includes('user_agent'));
+    assert.ok(!out.structuredContent.coverage.included.includes('user_agent'));
+
+    const bogon = await lookup.handler({ ip: '10.0.0.1', user_agent: GOOGLEBOT });
+    assert.deepEqual(bogon.structuredContent.coverage.not_included, []);
+    assert.ok(!bogon.structuredContent.coverage.included.includes('user_agent'));
+    assert.match(bogon.structuredContent.coverage.note, /non-routable/);
 });
 
 test("lookup_ips sends each address's agent with the batch", async () => {
@@ -403,9 +421,53 @@ test("lookup_ips sends each address's agent with the batch", async () => {
     });
 
     assert.deepEqual(sent, [{ '66.249.66.1': GOOGLEBOT }]);
-    const { results } = out.structuredContent;
+    const { results, coverage } = out.structuredContent;
     assert.deepEqual(results['66.249.66.1'].user_agent, VERIFIED);
     assert.equal('user_agent' in results['9.9.9.9'], false);
+    assert.ok(coverage.included.includes('user_agent'));
+    assert.ok(!coverage.not_included.includes('user_agent'));
+    assert.doesNotMatch(coverage.note, /do not all carry the same fields/,
+        'only the address that sent an agent is expected to carry one');
+});
+
+test('lookup_ips names user_agent in coverage.not_included when the plan omits it', async () => {
+    const noAgentBatch = async (input) => {
+        const { ips } = JSON.parse(await input.text());
+        const results = Object.fromEntries(ips.map((ip) => [ip, { ip: ip, is_vpn: false }]));
+        return new Response(JSON.stringify({ results: results, errors: {} }), {
+            status: 200, headers: { 'content-type': 'application/json' },
+        });
+    };
+    const batch = toolsFor(noAgentBatch).find((d) => d.tool.name === 'lookup_ips');
+    const out = await batch.handler({
+        ips: ['66.249.66.1', '9.9.9.9'], user_agents: { '66.249.66.1': GOOGLEBOT },
+    });
+    assert.ok(out.structuredContent.coverage.not_included.includes('user_agent'));
+    assert.ok(!out.structuredContent.coverage.included.includes('user_agent'));
+    assert.doesNotMatch(out.structuredContent.coverage.note, /do not all carry the same fields/);
+
+    // Blank agents or agents only on bogons are never sent to the API.
+    const blank = await batch.handler({
+        ips: ['10.0.0.1', '66.249.66.1'], user_agents: { '10.0.0.1': GOOGLEBOT, '66.249.66.1': '' },
+    });
+    assert.ok(![...blank.structuredContent.coverage.included, ...blank.structuredContent.coverage.not_included]
+        .includes('user_agent'));
+
+    // Two served addresses that both sent an agent, only one of which got a verdict, is a mixed batch.
+    const mixedBatch = async () => new Response(JSON.stringify({
+        results: {
+            '66.249.66.1': { ip: '66.249.66.1', is_vpn: false, user_agent: VERIFIED },
+            '9.9.9.9': { ip: '9.9.9.9', is_vpn: false },
+        },
+        errors: {},
+    }), { status: 200, headers: { 'content-type': 'application/json' } });
+    const mixed = await toolsFor(mixedBatch).find((d) => d.tool.name === 'lookup_ips').handler({
+        ips: ['66.249.66.1', '9.9.9.9'],
+        user_agents: { '66.249.66.1': GOOGLEBOT, '9.9.9.9': GOOGLEBOT },
+    });
+    assert.ok(mixed.structuredContent.coverage.not_included.includes('user_agent'));
+    assert.ok(!mixed.structuredContent.coverage.included.includes('user_agent'));
+    assert.match(mixed.structuredContent.coverage.note, /^The answers in this batch do not all carry the same fields/);
 });
 
 test("a free-plan key's single lookups carry each address's agent", async () => {

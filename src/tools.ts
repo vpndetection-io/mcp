@@ -320,7 +320,8 @@ function guard(handler: ToolDef['handler']): ToolDef['handler'] {
 async function lookupIp(ctx: ToolContext, args: Record<string, unknown>): Promise<CallToolResult> {
     const { ip, user_agent } = LOOKUP_INPUT.parse(args);
     const body = wireBody(await ctx.client.lookup(ip, { userAgent: user_agent }));
-    return ok({ coverage: coverageOf(body), result: body });
+    const asked = user_agent !== undefined && user_agent !== '' ? ['user_agent'] : [];
+    return ok({ coverage: coverageOf(body, asked), result: body });
 }
 
 async function lookupIps(
@@ -371,7 +372,14 @@ export async function checkList(
             list.failed.push({ address: address, kind: failed.kind, message: entryMessage(failed, single) });
         }
     }
-    list.coverage = batchCoverage(list.answered.map((a) => a.body), list.failed.length);
+    list.coverage = batchCoverage(
+        list.answered.map((a) => a.body),
+        list.failed.length,
+        list.answered.map((a) => {
+            const agent = agents.get(a.address);
+            return agent !== undefined && agent !== '' ? ['user_agent'] : [];
+        }),
+    );
     return list;
 }
 
