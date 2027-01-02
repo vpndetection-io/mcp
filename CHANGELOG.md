@@ -2,6 +2,15 @@
 
 What each release changed for you, newest first. Each line is a commit's summary, linked to its full description and diff. Releases before 5.3.4 are described by their release commits.
 
+## 8.1.4 - 2027-01-02
+
+### Fixes
+
+- Skills: keep free-plan details open in review-traffic and escape logged paths ([`c0cae25`](https://github.com/vpndetection-io/mcp/commit/c0cae254cf599900a90637acc0c74cccd9a4919e))
+- Skills: refuse skipped Django/Rails sign-ups and tighten paid-plan wording ([`33ce00c`](https://github.com/vpndetection-io/mcp/commit/33ce00ca2dca95bc7ef2ae13e1f65a3fcaf333b2))
+- Report user_agent in coverage when a lookup sends one ([`b3156da`](https://github.com/vpndetection-io/mcp/commit/b3156da40021498237fe0c1d479b36dc928b2742))
+- Re-pin spec 2027.01.01.3 ([`e52eaa8`](https://github.com/vpndetection-io/mcp/commit/e52eaa806f4472478e68be6b405cb5f4b4b9680f))
+
 ## 8.1.3 - 2027-01-01
 
 ### Fixes
