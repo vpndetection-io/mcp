@@ -516,6 +516,21 @@ test('a download history with every nullable field null validates', async () => 
     assert.ok(validate(out.structuredContent), ajv.errorsText(validate.errors));
 });
 
+test('database_metadata validates columns with and without possible values', async () => {
+    const ajv = new Ajv({ strict: false, allErrors: true });
+    addFormats(ajv);
+    const def = toolsFor(serving(data.databaseMetadata)).find((d) => d.tool.name === 'database_metadata');
+    const validate = ajv.compile(def.tool.outputSchema);
+    const out = await def.handler({ dataset_id: data.databaseMetadata.id });
+    assert.equal(out.isError, undefined);
+    assert.deepEqual(out.structuredContent, data.databaseMetadata);
+    assert.ok(validate(out.structuredContent), ajv.errorsText(validate.errors));
+    const cols = out.structuredContent.schema.csvgz;
+    assert.equal('values' in cols[0], false);
+    assert.ok(Array.isArray(cols[1].values) && cols[1].values.length >= 2);
+    assert.ok(def.tool.outputSchema.properties.schema.additionalProperties.items.properties.values !== undefined);
+});
+
 // JSON Schema has no `nullable`; OpenAPI 3.0 does. A validator that follows JSON
 // Schema ignores the keyword and rejects the nulls above, as the Python MCP SDK
 // does. Ajv honors it as an OpenAPI extension, so the test above passes with or

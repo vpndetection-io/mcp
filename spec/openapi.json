@@ -9,7 +9,7 @@
       "url": "https://vpndetection.io"
     },
     "termsOfService": "https://vpndetection.io/terms",
-    "version": "2027.01.01"
+    "version": "2027.01.01.3"
   },
   "servers": [
     {
@@ -1215,7 +1215,7 @@
           "Database"
         ],
         "summary": "Metadata",
-        "description": "Tells you about the current build without a download: `updated` is the\nday it was made, and `entries` is its number of rows. A monitor that\ncompares `updated` with the day of your copy notices when the job that\nfetches it has stopped.\n\nOne answer covers every format the database is built in, so there is\nno `format` to send. It takes a key and no license: it answers for\neach database in your list.\n",
+        "description": "Tells you about the current build without a download: `updated` is the\nday it was made, and `entries` is its number of rows. A monitor that\ncompares `updated` with the day of your copy notices when the job that\nfetches it has stopped.\n\nOne answer covers every format the database is built in, so there is\nno `format` to send. It takes a key and no license: it answers for\neach database in your list.\n\nThe example shows two columns of `vpn_provider_v3` and two of\nthe possible values for `features`. If you see `kill_switch` in\nthe file, look it up in that column's `values` for its label\nand meaning.\n",
         "parameters": [
           {
             "in": "query",
@@ -1234,6 +1234,36 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DatabaseMetadata"
+                },
+                "example": {
+                  "id": "vpn_provider_v3",
+                  "updated": "2027-01-01",
+                  "entries": 5424,
+                  "schema": {
+                    "csvgz": [
+                      {
+                        "name": "id",
+                        "type": "string"
+                      },
+                      {
+                        "name": "features",
+                        "type": "string",
+                        "description": "Features separated by a vertical bar.",
+                        "values": [
+                          {
+                            "value": "no_logging_policy",
+                            "label": "No Logging Policy",
+                            "description": "The provider states a no-logs policy."
+                          },
+                          {
+                            "value": "kill_switch",
+                            "label": "Kill Switch",
+                            "description": "Offers a kill switch that blocks traffic if the tunnel drops."
+                          }
+                        ]
+                      }
+                    ]
+                  }
                 }
               }
             }
@@ -5003,6 +5033,29 @@
           "sha512"
         ]
       },
+      "DatabaseMetadataColumnValue": {
+        "type": "object",
+        "description": "One of the values a column can hold.",
+        "properties": {
+          "value": {
+            "type": "string",
+            "description": "The text to match in the file, such as `kill_switch`."
+          },
+          "label": {
+            "type": "string",
+            "description": "A name you can show in a table, such as `Kill Switch`."
+          },
+          "description": {
+            "type": "string",
+            "description": "What this value means."
+          }
+        },
+        "required": [
+          "value",
+          "label",
+          "description"
+        ]
+      },
       "DatabaseMetadataColumn": {
         "type": "object",
         "description": "One column of the file.",
@@ -5018,6 +5071,13 @@
           "description": {
             "type": "string",
             "description": "What the column means."
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DatabaseMetadataColumnValue"
+            },
+            "description": "The possible values of this column. Columns without a list, such as an IP address, omit this field."
           }
         },
         "required": [
